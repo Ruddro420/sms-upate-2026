@@ -180,6 +180,7 @@ export function ResultsPage() {
         open={Boolean(marksheetModal)}
         onClose={() => setMarksheetModal(null)}
         title="Official Academic Transcript / Marksheet"
+        pdfFileName={`Marksheet-${marksheetModal?.student?.student_uid || 'student'}`}
         onPrint={() => window.print()}
       >
         {marksheetModal && (

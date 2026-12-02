@@ -255,13 +255,20 @@ router.put('/:id', requirePermission('students:manage'), (req, res) => {
   if (!st) return res.status(404).json({ error: 'Student not found.' });
 
   const fields = req.body || {};
+  const nextSessionId = fields.session_id ? Number(fields.session_id) : st.session_id;
+  const nextClassId = fields.class_id ? Number(fields.class_id) : st.class_id;
+  const nextSectionId = fields.section_id !== undefined ? (fields.section_id ? Number(fields.section_id) : null) : st.section_id;
+  const nextGroup = fields.group_name ?? st.group_name;
+  const nextRoll = fields.roll_number !== undefined && fields.roll_number !== '' ? Number(fields.roll_number) : st.roll_number;
+  const nextStatus = fields.status ?? st.status;
+
   db.prepare(
     `UPDATE students SET
       full_name = ?, full_name_bn = ?, father_name = ?, father_name_bn = ?,
       mother_name = ?, mother_name_bn = ?, dob = ?, birth_reg_no = ?,
       gender = ?, religion = ?, blood_group = ?, guardian_phone = ?,
       present_address = ?, permanent_address = ?, photo_data = ?,
-      section_id = ?, group_name = ?, roll_number = ?, status = ?
+      session_id = ?, class_id = ?, section_id = ?, group_name = ?, roll_number = ?, status = ?
      WHERE id = ?`
   ).run(
     fields.full_name ?? st.full_name,
@@ -279,14 +286,40 @@ router.put('/:id', requirePermission('students:manage'), (req, res) => {
     fields.present_address ?? st.present_address,
     fields.permanent_address ?? st.permanent_address,
     fields.photo_data ?? st.photo_data,
-    fields.section_id !== undefined ? (fields.section_id ? Number(fields.section_id) : null) : st.section_id,
-    fields.group_name ?? st.group_name,
-    fields.roll_number !== undefined ? Number(fields.roll_number) : st.roll_number,
-    fields.status ?? st.status,
+    nextSessionId,
+    nextClassId,
+    nextSectionId,
+    nextGroup,
+    nextRoll,
+    nextStatus,
     id
   );
 
+  // Sync current enrollment row
+  db.prepare(
+    `INSERT INTO student_enrollments (student_id, session_id, class_id, section_id, group_name, roll_number, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(student_id, session_id, class_id) DO UPDATE SET
+       section_id = excluded.section_id,
+       group_name = excluded.group_name,
+       roll_number = excluded.roll_number,
+       status = excluded.status`
+  ).run(id, nextSessionId, nextClassId, nextSectionId, nextGroup, nextRoll, nextStatus);
+
   res.json({ message: 'Student record updated.' });
+});
+
+router.delete('/:id', requirePermission('students:manage'), (req, res) => {
+  const id = Number(req.params.id);
+  const db = getDb();
+  const st = db.prepare('SELECT id, full_name, student_uid FROM students WHERE id = ?').get(id);
+  if (!st) return res.status(404).json({ error: 'Student not found.' });
+
+  // Clear enrolled reference on any linked admission before deleting
+  db.prepare("UPDATE admissions SET enrolled_student_id = NULL, enrolled_student_uid = '' WHERE enrolled_student_id = ?").run(id);
+  db.prepare('DELETE FROM students WHERE id = ?').run(id);
+
+  res.json({ message: `Student ${st.full_name} (${st.student_uid}) deleted.` });
 });
 
 // ================= CLASS PROMOTION =================
@@ -510,18 +543,22 @@ router.get('/fees/list', requirePermission('fees:manage'), (req, res) => {
   const { search } = req.query;
   const db = getDb();
   let sql = `
-    SELECT fp.*, st.student_uid, st.full_name, st.roll_number, c.name as class_name, s.name as session_name
+    SELECT fp.*, st.student_uid, st.full_name, st.full_name_bn, st.father_name, st.guardian_phone,
+           st.roll_number, c.name as class_name, sec.name as section_name, s.name as session_name,
+           u.full_name as collected_by_name
     FROM fee_payments fp
     JOIN students st ON st.id = fp.student_id
     JOIN classes c ON c.id = st.class_id
+    LEFT JOIN sections sec ON sec.id = st.section_id
     JOIN academic_sessions s ON s.id = fp.session_id
+    LEFT JOIN users u ON u.id = fp.collected_by
     WHERE 1=1
   `;
   const params = [];
   if (search) {
-    sql += ' AND (st.student_uid LIKE ? OR st.full_name LIKE ? OR fp.receipt_no LIKE ?)';
+    sql += ' AND (st.student_uid LIKE ? OR st.full_name LIKE ? OR fp.receipt_no LIKE ? OR fp.fee_type LIKE ?)';
     const q = `%${search.trim()}%`;
-    params.push(q, q, q);
+    params.push(q, q, q, q);
   }
   sql += ' ORDER BY fp.id DESC LIMIT 100';
   const payments = db.prepare(sql).all(...params);
@@ -558,7 +595,22 @@ router.post('/fees/collect', requirePermission('fees:manage'), (req, res) => {
     )
     .run(receipt_no, student.id, student.session_id, fee_type, month_label, amt, paid, payment_method, req.user.id, remarks);
 
-  res.status(201).json({ id: Number(info.lastInsertRowid), receipt_no, message: 'Fee collected successfully.' });
+  const payment = db
+    .prepare(
+      `SELECT fp.*, st.student_uid, st.full_name, st.full_name_bn, st.father_name, st.guardian_phone,
+              st.roll_number, c.name as class_name, sec.name as section_name, s.name as session_name,
+              u.full_name as collected_by_name
+       FROM fee_payments fp
+       JOIN students st ON st.id = fp.student_id
+       JOIN classes c ON c.id = st.class_id
+       LEFT JOIN sections sec ON sec.id = st.section_id
+       JOIN academic_sessions s ON s.id = fp.session_id
+       LEFT JOIN users u ON u.id = fp.collected_by
+       WHERE fp.id = ?`
+    )
+    .get(Number(info.lastInsertRowid));
+
+  res.status(201).json({ id: Number(info.lastInsertRowid), receipt_no, payment, message: 'Fee collected successfully.' });
 });
 
 export default router;

@@ -17,6 +17,7 @@ import {
   Menu,
   X,
   GraduationCap,
+  BarChart3,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { hasPermission } from '../utils/permissions';
@@ -36,6 +37,7 @@ export function Layout({ activePage, onNavigate, onQuickStudentLookup, onSwitchP
     { id: 'results', label: 'Result Publish & View', labelBn: 'ফলাফল প্রকাশ', icon: Award, perms: ['exams:marks', 'exams:publish', 'students:view'] },
     { id: 'certificates', label: 'Admit & Prosongsa', labelBn: 'প্রবেশপত্র ও প্রশংসাপত্র', icon: FileBadge, perms: ['certificates:admit_card', 'certificates:testimonial'] },
     { id: 'attendance_fees', label: 'Attendance & Fees', labelBn: 'হাজিরা ও বেতন', icon: CalendarCheck, perms: ['attendance:manage', 'fees:manage'] },
+    { id: 'reports', label: 'Date-Range Reports', labelBn: 'তারিখ অনুযায়ী রিপোর্ট', icon: BarChart3, perms: ['dashboard:view', 'fees:manage', 'admissions:view', 'attendance:manage', 'exams:marks'] },
     { id: 'academics', label: 'Classes & Teachers', labelBn: 'শ্রেণি, বিষয় ও শিক্ষক', icon: BookOpen, perms: ['academics:manage'] },
     { id: 'users', label: 'User Access & Roles', labelBn: 'ইউজার পারমিশন', icon: ShieldCheck, perms: ['users:manage'] },
     { id: 'settings', label: 'Settings & Backup', labelBn: 'সেটিংস ও ব্যাকআপ', icon: Settings, perms: ['settings:manage', 'notices:manage'] },
@@ -62,14 +64,19 @@ export function Layout({ activePage, onNavigate, onQuickStudentLookup, onSwitchP
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-68 bg-emerald-950 text-white flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 no-print ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 text-white flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 no-print ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
+        style={{ backgroundColor: schoolSettings?.theme_color || '#064e3b' }}
       >
-        <div className="p-4 border-b border-emerald-800/70 flex items-center justify-between gap-2">
+        <div className="p-4 border-b border-white/15 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="h-10 w-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
-              <GraduationCap className="h-6 w-6 text-emerald-300" />
+            <div className="h-10 w-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 overflow-hidden">
+              {schoolSettings?.logo_data ? (
+                <img src={schoolSettings.logo_data} alt="Logo" className="h-full w-full object-contain bg-white p-0.5" />
+              ) : (
+                <GraduationCap className="h-6 w-6 text-white" />
+              )}
             </div>
             <div className="min-w-0">
               <h2 className="font-bold text-sm truncate">{schoolSettings?.school_name || 'Shapla School'}</h2>
@@ -96,8 +103,8 @@ export function Layout({ activePage, onNavigate, onQuickStudentLookup, onSwitchP
                 }}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition ${
                   active
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-emerald-100/85 hover:bg-emerald-900/70 hover:text-white'
+                    ? 'bg-white/20 text-white shadow-sm font-semibold'
+                    : 'text-white/80 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -110,18 +117,18 @@ export function Layout({ activePage, onNavigate, onQuickStudentLookup, onSwitchP
           })}
         </nav>
 
-        <div className="p-3 border-t border-emerald-800/70 space-y-2">
+        <div className="p-3 border-t border-white/15 space-y-2">
           <button
             onClick={onSwitchPublic}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-900/80 hover:bg-emerald-800 px-3 py-2 text-xs font-semibold text-emerald-100"
+            className="w-full flex items-center justify-center gap-2 rounded-xl bg-black/20 hover:bg-black/30 px-3 py-2 text-xs font-semibold text-white"
           >
             <Globe className="h-4 w-4" />
             Public Student Portal
           </button>
-          <div className="flex items-center justify-between bg-emerald-900/40 rounded-xl p-2.5">
+          <div className="flex items-center justify-between bg-black/15 rounded-xl p-2.5">
             <div className="min-w-0">
               <div className="text-xs font-bold truncate">{user?.full_name}</div>
-              <div className="text-[10px] text-emerald-300 truncate">{user?.role_label}</div>
+              <div className="text-[10px] text-white/75 truncate">{user?.role_label}</div>
             </div>
             <button
               onClick={logout}

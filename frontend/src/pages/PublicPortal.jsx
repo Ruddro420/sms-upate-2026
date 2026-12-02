@@ -16,6 +16,7 @@ import { apiRequest, fileToBase64 } from '../utils/api';
 import { Modal } from '../components/Modal';
 import {
   AdmitCardDoc,
+  BlankVortiFormDoc,
   MarksheetDoc,
   ProsongsaPottroDoc,
   StudentIdCardDoc,
@@ -140,11 +141,18 @@ export function PublicPortal({ onOpenStaffLogin, user }) {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Top Navbar */}
-      <header className="bg-emerald-900 text-white shadow-md no-print">
+      <header
+        className="text-white shadow-md no-print"
+        style={{ backgroundColor: s.theme_color || '#064e3b' }}
+      >
         <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-2xl bg-white/15 flex items-center justify-center">
-              <GraduationCap className="h-7 w-7 text-amber-300" />
+            <div className="h-12 w-12 rounded-2xl bg-white/15 flex items-center justify-center overflow-hidden shrink-0">
+              {s.logo_data ? (
+                <img src={s.logo_data} alt="School Logo" className="h-full w-full object-contain bg-white p-1" />
+              ) : (
+                <GraduationCap className="h-7 w-7 text-amber-300" />
+              )}
             </div>
             <div>
               <h1 className="text-lg md:text-xl font-extrabold tracking-tight">{s.school_name || 'Shapla Ideal High School'}</h1>
@@ -430,10 +438,28 @@ export function PublicPortal({ onOpenStaffLogin, user }) {
         {activeTab === 'admission' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-              <h2 className="text-lg font-bold text-slate-800 mb-1">Online Vorti Form (অনলাইন ভর্তি ফর্ম)</h2>
-              <p className="text-sm text-slate-500 mb-5">
-                Fill out the admission form accurately to receive your printable <strong>Vorti Form</strong> and <strong>Vorti Slip</strong> immediately.
-              </p>
+              <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-800 mb-1">Online Vorti Form (অনলাইন ভর্তি ফর্ম)</h2>
+                  <p className="text-sm text-slate-500">
+                    Fill out the admission form accurately to receive your printable <strong>Vorti Form</strong> and <strong>Vorti Slip</strong> immediately.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPrintModal({
+                      open: true,
+                      title: 'Fresh-Admission-Vorti-Form',
+                      type: 'blank_vorti_form',
+                      payload: overview?.sessions?.find((sess) => sess.is_active)?.name,
+                    })
+                  }
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 px-3.5 py-2 text-xs font-bold shrink-0"
+                >
+                  <Download className="h-4 w-4" /> Download Blank Vorti Form (খালি ফর্ম)
+                </button>
+              </div>
 
               {admMessage && (
                 <div className="mb-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex flex-wrap items-center justify-between gap-3">
@@ -484,13 +510,41 @@ export function PublicPortal({ onOpenStaffLogin, user }) {
                   <label className="block text-xs font-semibold text-slate-600 mb-1">Applying Class *</label>
                   <select
                     value={admForm.applying_class_id}
-                    onChange={(e) => setAdmForm({ ...admForm, applying_class_id: e.target.value })}
+                    onChange={(e) => setAdmForm({ ...admForm, applying_class_id: e.target.value, section_id: '' })}
                     required
                     className="w-full p-2.5 border border-slate-300 rounded-xl"
                   >
                     {(overview?.classes || []).map((c) => (
                       <option key={c.id} value={c.id}>{c.name} ({c.name_bn})</option>
                     ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Preferred Section (শাখা)</label>
+                  <select
+                    value={admForm.section_id || ''}
+                    onChange={(e) => setAdmForm({ ...admForm, section_id: e.target.value })}
+                    className="w-full p-2.5 border border-slate-300 rounded-xl"
+                  >
+                    <option value="">Any / Auto</option>
+                    {(overview?.sections || [])
+                      .filter((sec) => String(sec.class_id) === String(admForm.applying_class_id))
+                      .map((sec) => (
+                        <option key={sec.id} value={sec.id}>{sec.name}</option>
+                      ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Group (বিভাগ)</label>
+                  <select
+                    value={admForm.group_name}
+                    onChange={(e) => setAdmForm({ ...admForm, group_name: e.target.value })}
+                    className="w-full p-2.5 border border-slate-300 rounded-xl"
+                  >
+                    <option>General</option>
+                    <option>Science</option>
+                    <option>Humanities</option>
+                    <option>Business Studies</option>
                   </select>
                 </div>
                 <div>
@@ -717,8 +771,10 @@ export function PublicPortal({ onOpenStaffLogin, user }) {
         open={printModal.open}
         onClose={() => setPrintModal({ open: false, title: '', type: '', payload: null })}
         title={printModal.title}
+        pdfFileName={printModal.title}
         onPrint={() => window.print()}
       >
+        {printModal.type === 'blank_vorti_form' && <BlankVortiFormDoc settings={s} activeSession={printModal.payload} />}
         {printModal.type === 'vorti_form' && <VortiFormDoc admission={printModal.payload} settings={s} />}
         {printModal.type === 'vorti_slip' && <VortiSlipDoc admission={printModal.payload} settings={s} />}
         {printModal.type === 'id_card' && <StudentIdCardDoc student={printModal.payload} settings={s} />}

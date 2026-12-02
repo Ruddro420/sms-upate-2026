@@ -16,10 +16,11 @@ function previewGrade(total, full, isAbsent) {
 }
 
 export function ExamsMarksPage() {
-  const [structure, setStructure] = useState({ sessions: [], classes: [], subjects: [] });
+  const [structure, setStructure] = useState({ sessions: [], classes: [], sections: [], subjects: [] });
   const [exams, setExams] = useState([]);
   const [selectedExamId, setSelectedExamId] = useState('');
   const [selectedSubjectId, setSelectedSubjectId] = useState('');
+  const [selectedSectionId, setSelectedSectionId] = useState('');
   const [sheet, setSheet] = useState(null);
   const [entries, setEntries] = useState([]);
   const [msg, setMsg] = useState('');
@@ -69,7 +70,7 @@ export function ExamsMarksPage() {
 
   const loadMarkSheet = async () => {
     if (!selectedExamId || !selectedSubjectId) return;
-    const res = await apiRequest(`/api/exams/${selectedExamId}/marks-sheet?subject_id=${selectedSubjectId}`);
+    const res = await apiRequest(`/api/exams/${selectedExamId}/marks-sheet?subject_id=${selectedSubjectId}&section_id=${selectedSectionId}`);
     setSheet(res);
     setEntries(
       (res.rows || []).map((r) => ({
@@ -87,7 +88,7 @@ export function ExamsMarksPage() {
 
   useEffect(() => {
     loadMarkSheet();
-  }, [selectedExamId, selectedSubjectId]);
+  }, [selectedExamId, selectedSubjectId, selectedSectionId]);
 
   const updateEntry = (idx, field, val) => {
     setEntries((prev) =>
@@ -166,16 +167,25 @@ export function ExamsMarksPage() {
 
       {msg && <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold">{msg}</div>}
 
-      {/* Select Exam & Subject */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+      {/* Select Exam, Section & Subject */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
         <div>
           <label className="block text-xs font-semibold text-slate-600 mb-1">Select Exam</label>
-          <select value={selectedExamId} onChange={(e) => setSelectedExamId(e.target.value)} className="w-full p-2.5 border border-slate-300 rounded-xl">
+          <select value={selectedExamId} onChange={(e) => { setSelectedExamId(e.target.value); setSelectedSectionId(''); }} className="w-full p-2.5 border border-slate-300 rounded-xl">
             {exams.map((ex) => (
               <option key={ex.id} value={ex.id}>
                 {ex.name} — {ex.class_name} ({ex.session_name}) {ex.is_published ? '[Published]' : '[Draft]'}
               </option>
             ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1">Section (Optional)</label>
+          <select value={selectedSectionId} onChange={(e) => setSelectedSectionId(e.target.value)} className="w-full p-2.5 border border-slate-300 rounded-xl">
+            <option value="">All Sections</option>
+            {(structure.sections || [])
+              .filter((sec) => currentExam && sec.class_id === currentExam.class_id)
+              .map((sec) => <option key={sec.id} value={sec.id}>{sec.name}</option>)}
           </select>
         </div>
         <div>

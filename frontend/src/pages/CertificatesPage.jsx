@@ -261,6 +261,7 @@ export function CertificatesPage() {
         open={admitPreviewModal && Boolean(admitBundle)}
         onClose={() => setAdmitPreviewModal(false)}
         title={`Admit Cards (${admitBundle?.students?.length || 0} student${admitBundle?.students?.length === 1 ? '' : 's'})`}
+        pdfFileName={`Admit-Card-${admitBundle?.exam?.name || 'exam'}`}
         onPrint={() => window.print()}
       >
         {admitBundle?.students?.length === 0 ? (
@@ -268,7 +269,7 @@ export function CertificatesPage() {
         ) : (
           <div>
             {(admitBundle?.students || []).map((st, idx) => (
-              <div key={st.id} className={idx < admitBundle.students.length - 1 ? 'page-break' : ''}>
+              <div key={st.id} className={`pdf-page ${idx < admitBundle.students.length - 1 ? 'page-break' : ''}`}>
                 <AdmitCardDoc student={st} exam={admitBundle.exam} routine={admitBundle.routine} settings={schoolSettings} />
               </div>
             ))}
@@ -281,6 +282,7 @@ export function CertificatesPage() {
         open={Boolean(selectedTst)}
         onClose={() => setSelectedTst(null)}
         title={`Prosongsa Pottro — ${selectedTst?.serial_no || ''}`}
+        pdfFileName={`Prosongsa-Pottro-${selectedTst?.student_uid || selectedTst?.serial_no || 'doc'}`}
         onPrint={() => window.print()}
       >
         <div className="mb-4 flex justify-end gap-2 no-print">

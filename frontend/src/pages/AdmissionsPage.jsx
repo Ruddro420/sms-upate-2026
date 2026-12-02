@@ -4,7 +4,7 @@ import { apiRequest, fileToBase64 } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { hasPermission } from '../utils/permissions';
 import { Modal } from '../components/Modal';
-import { VortiFormDoc, VortiSlipDoc } from '../components/PrintableDocs';
+import { BlankVortiFormDoc, VortiFormDoc, VortiSlipDoc } from '../components/PrintableDocs';
 
 export function AdmissionsPage() {
   const { user, schoolSettings } = useAuth();
@@ -114,14 +114,22 @@ export function AdmissionsPage() {
           <h2 className="text-lg font-bold text-slate-800">Admission, Vorti Form & Vorti Slip (ভর্তি ব্যবস্থাপনা)</h2>
           <p className="text-xs text-slate-500">Manage admission applications, download Vorti Form & Slip, and approve enrollment.</p>
         </div>
-        {canManage && (
+        <div className="flex flex-wrap gap-2">
           <button
-            onClick={() => setShowNewModal(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2.5 text-sm font-semibold"
+            onClick={() => setPrintModal({ open: true, type: 'blank_form', admission: null })}
+            className="inline-flex items-center gap-2 rounded-xl border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 px-4 py-2.5 text-sm font-semibold"
           >
-            <UserPlus className="h-4 w-4" /> New Admission Form
+            <FileText className="h-4 w-4" /> Fresh / Blank Vorti Form (খালি ফর্ম)
           </button>
-        )}
+          {canManage && (
+            <button
+              onClick={() => setShowNewModal(true)}
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2.5 text-sm font-semibold"
+            >
+              <UserPlus className="h-4 w-4" /> New Admission Form
+            </button>
+          )}
+        </div>
       </div>
 
       {msg && (
@@ -280,13 +288,41 @@ export function AdmissionsPage() {
             <label className="block text-xs font-semibold text-slate-600 mb-1">Applying Class *</label>
             <select
               value={form.applying_class_id}
-              onChange={(e) => setForm({ ...form, applying_class_id: e.target.value })}
+              onChange={(e) => setForm({ ...form, applying_class_id: e.target.value, section_id: '' })}
               className="w-full p-2.5 border border-slate-300 rounded-xl"
               required
             >
               {structure.classes.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Section (শাখা)</label>
+            <select
+              value={form.section_id}
+              onChange={(e) => setForm({ ...form, section_id: e.target.value })}
+              className="w-full p-2.5 border border-slate-300 rounded-xl"
+            >
+              <option value="">Auto Assign Section</option>
+              {structure.sections
+                .filter((sec) => String(sec.class_id) === String(form.applying_class_id))
+                .map((sec) => (
+                  <option key={sec.id} value={sec.id}>{sec.name}</option>
+                ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Group (বিভাগ)</label>
+            <select
+              value={form.group_name}
+              onChange={(e) => setForm({ ...form, group_name: e.target.value })}
+              className="w-full p-2.5 border border-slate-300 rounded-xl"
+            >
+              <option>General</option>
+              <option>Science</option>
+              <option>Humanities</option>
+              <option>Business Studies</option>
             </select>
           </div>
           <div>
@@ -361,9 +397,26 @@ export function AdmissionsPage() {
       <Modal
         open={printModal.open}
         onClose={() => setPrintModal({ open: false, type: '', admission: null })}
-        title={printModal.type === 'form' ? 'Vorti Form (ভর্তি ফর্ম)' : 'Vorti Slip (ভর্তি স্লিপ)'}
+        title={
+          printModal.type === 'blank_form'
+            ? 'Fresh / Blank Admission Form (খালি ভর্তি ফর্ম)'
+            : printModal.type === 'form'
+            ? 'Vorti Form (ভর্তি ফর্ম)'
+            : 'Vorti Slip (ভর্তি স্লিপ)'
+        }
+        pdfFileName={
+          printModal.type === 'blank_form'
+            ? 'Fresh-Admission-Vorti-Form'
+            : `${printModal.type === 'form' ? 'Vorti-Form' : 'Vorti-Slip'}-${printModal.admission?.application_no || 'doc'}`
+        }
         onPrint={() => window.print()}
       >
+        {printModal.type === 'blank_form' && (
+          <BlankVortiFormDoc
+            settings={schoolSettings}
+            activeSession={structure.sessions?.find((s) => s.is_active)?.name}
+          />
+        )}
         {printModal.type === 'form' && <VortiFormDoc admission={printModal.admission} settings={schoolSettings} />}
         {printModal.type === 'slip' && <VortiSlipDoc admission={printModal.admission} settings={schoolSettings} />}
       </Modal>

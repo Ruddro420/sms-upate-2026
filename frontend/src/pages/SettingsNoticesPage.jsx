@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Database, Download, Save, Bell, Plus, Trash2 } from 'lucide-react';
+import { Database, Download, Save, Bell, Plus, Trash2, Palette, FileText, X } from 'lucide-react';
 import { apiRequest, fileToBase64, getStoredToken } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { hasPermission } from '../utils/permissions';
+import { THEME_PRESETS } from '../context/DocFormatContext';
 
 export function SettingsNoticesPage() {
   const { user, refreshSettings } = useAuth();
@@ -30,7 +31,7 @@ export function SettingsNoticesPage() {
     e.preventDefault();
     await apiRequest('/api/certificates/settings', { method: 'PUT', body: JSON.stringify(settings) });
     await refreshSettings();
-    setMsg('School profile settings updated!');
+    setMsg('School profile, logo, theme color & PDF format settings saved!');
   };
 
   const downloadBackup = async (type) => {
@@ -54,26 +55,31 @@ export function SettingsNoticesPage() {
     load();
   };
 
+  const themeColor = settings?.theme_color || '#047857';
+
   return (
     <div className="space-y-6">
       {msg && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold">{msg}</div>}
 
       {/* Free Unlimited Database Info & Backup */}
       {canSettings && dbInfo && (
-        <div className="bg-gradient-to-r from-slate-900 to-emerald-950 text-white rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div
+          className="text-white rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4"
+          style={{ background: `linear-gradient(135deg, #0f172a, ${themeColor})` }}
+        >
           <div>
-            <div className="flex items-center gap-2 text-emerald-300 text-xs font-bold uppercase mb-1">
+            <div className="flex items-center gap-2 text-emerald-200 text-xs font-bold uppercase mb-1">
               <Database className="h-4 w-4" /> Free Unlimited Database Engine
             </div>
             <h3 className="text-lg font-extrabold">{dbInfo.engine}</h3>
-            <p className="text-xs text-slate-300 mt-1">
+            <p className="text-xs text-slate-200 mt-1">
               Zero monthly fee, zero row limit, zero cloud quota. Database size: {(dbInfo.dbSizeBytes / 1024).toFixed(1)} KB
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => downloadBackup('sqlite')}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold"
             >
               <Download className="h-4 w-4" /> Download SQLite (.db) Backup
             </button>
@@ -90,8 +96,8 @@ export function SettingsNoticesPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* School Settings */}
         {canSettings && settings && (
-          <form onSubmit={saveSettings} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 text-sm">
-            <h3 className="font-bold text-slate-800">School Profile Settings (স্কুলের তথ্য)</h3>
+          <form onSubmit={saveSettings} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 text-sm">
+            <h3 className="font-bold text-slate-800">School Profile, Logo & Theme Settings (স্কুলের তথ্য ও কালার)</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">School Name (English)</label>
@@ -118,29 +124,140 @@ export function SettingsNoticesPage() {
                 <input type="text" value={settings.headmaster_name} onChange={(e) => setSettings({ ...settings, headmaster_name: e.target.value })} className="w-full p-2 border rounded-xl" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">School Logo (Optional)</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    if (f) setSettings({ ...settings, logo_data: await fileToBase64(f, 200) });
-                  }}
-                  className="text-xs"
+                <label className="block text-xs font-semibold text-slate-600 mb-1">School Logo (লোগো আপলোড)</label>
+                <div className="flex items-center gap-3">
+                  {settings.logo_data ? (
+                    <div className="relative h-12 w-12 rounded-xl border border-slate-300 bg-white p-1 shrink-0">
+                      <img src={settings.logo_data} alt="School Logo" className="h-full w-full object-contain" />
+                      <button
+                        type="button"
+                        title="Remove Logo"
+                        onClick={() => setSettings({ ...settings, logo_data: '' })}
+                        className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-red-600 text-white flex items-center justify-center shadow"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="h-12 w-12 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-[10px] text-slate-400 shrink-0">
+                      No Logo
+                    </div>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        const b64 = await fileToBase64(f, 240);
+                        setSettings({ ...settings, logo_data: b64 });
+                      }
+                    }}
+                    className="text-xs w-full"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Theme Color */}
+            <div className="border-t border-slate-200 pt-3">
+              <label className="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5">
+                <Palette className="h-4 w-4" style={{ color: themeColor }} />
+                Platform & PDF Theme Color (থিম ও ডকুমেন্ট কালার)
+              </label>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {THEME_PRESETS.map((p) => (
+                  <button
+                    key={p.hex}
+                    type="button"
+                    onClick={() => setSettings({ ...settings, theme_color: p.hex })}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${
+                      themeColor === p.hex ? 'border-slate-900 bg-slate-100' : 'border-slate-200'
+                    }`}
+                  >
+                    <span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: p.hex }} />
+                    {p.name}
+                  </button>
+                ))}
+                <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold cursor-pointer">
+                  Custom:
+                  <input
+                    type="color"
+                    value={themeColor}
+                    onChange={(e) => setSettings({ ...settings, theme_color: e.target.value })}
+                    className="h-5 w-7 p-0 border-0 cursor-pointer"
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* Default PDF Document Formats */}
+            <div className="border-t border-slate-200 pt-3 space-y-3">
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <FileText className="h-4 w-4" style={{ color: themeColor }} />
+                Default PDF Format (Admit Card, Marksheet, Forms, Slips)
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <span className="block text-slate-500 mb-1">Template Style</span>
+                  <select
+                    value={settings.doc_template || 'classic'}
+                    onChange={(e) => setSettings({ ...settings, doc_template: e.target.value })}
+                    className="w-full p-2 border rounded-xl"
+                  >
+                    <option value="classic">Classic Bordered</option>
+                    <option value="modern">Modern Banner</option>
+                    <option value="royal">Royal Double-Border</option>
+                  </select>
+                </div>
+                <div>
+                  <span className="block text-slate-500 mb-1">Default Orientation</span>
+                  <select
+                    value={settings.doc_orientation || 'portrait'}
+                    onChange={(e) => setSettings({ ...settings, doc_orientation: e.target.value })}
+                    className="w-full p-2 border rounded-xl"
+                  >
+                    <option value="portrait">A4 Portrait</option>
+                    <option value="landscape">A4 Landscape</option>
+                  </select>
+                </div>
+                <div className="flex items-end pb-1.5">
+                  <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={(settings.doc_show_bangla ?? 1) === 1}
+                      onChange={(e) => setSettings({ ...settings, doc_show_bangla: e.target.checked ? 1 : 0 })}
+                    />
+                    Show Bangla + EN
+                  </label>
+                </div>
+              </div>
+              <div>
+                <span className="block text-xs text-slate-500 mb-1">Admit Card Instructions (প্রবেশপত্রের নির্দেশাবলি)</span>
+                <textarea
+                  rows="2"
+                  value={settings.admit_instructions || ''}
+                  onChange={(e) => setSettings({ ...settings, admit_instructions: e.target.value })}
+                  className="w-full p-2 border rounded-xl text-xs font-bangla"
                 />
               </div>
             </div>
-            <button type="submit" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-700 text-white font-bold">
-              <Save className="h-4 w-4" /> Save School Settings
+
+            <button
+              type="submit"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white font-bold hover:opacity-90"
+              style={{ backgroundColor: themeColor }}
+            >
+              <Save className="h-4 w-4" /> Save All Settings
             </button>
           </form>
         )}
 
         {/* Notice Board */}
         {canNotices && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 h-fit">
             <h3 className="font-bold text-slate-800 flex items-center gap-2">
-              <Bell className="h-5 w-5 text-emerald-700" /> Notice Board Management (নোটিশ)
+              <Bell className="h-5 w-5" style={{ color: themeColor }} /> Notice Board Management (নোটিশ)
             </h3>
             <form onSubmit={publishNotice} className="space-y-2.5 text-sm">
               <input type="text" required placeholder="Notice Title (English)" value={noticeForm.title} onChange={(e) => setNoticeForm({ ...noticeForm, title: e.target.value })} className="w-full p-2 border rounded-xl" />
@@ -154,7 +271,11 @@ export function SettingsNoticesPage() {
                   <option>Result</option>
                   <option>Holiday</option>
                 </select>
-                <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-bold hover:opacity-90"
+                  style={{ backgroundColor: themeColor }}
+                >
                   <Plus className="h-4 w-4" /> Publish Notice
                 </button>
               </div>

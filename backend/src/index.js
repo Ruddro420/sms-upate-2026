@@ -1,3 +1,4 @@
+import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
@@ -11,6 +12,7 @@ import studentsRoutes from './routes/students.js';
 import examsRoutes from './routes/exams.js';
 import certificatesRoutes from './routes/certificates.js';
 import publicRoutes from './routes/public.js';
+import reportsRoutes from './routes/reports.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
@@ -33,6 +35,7 @@ app.use('/api/admissions', admissionsRoutes);
 app.use('/api/students', studentsRoutes);
 app.use('/api/exams', examsRoutes);
 app.use('/api/certificates', certificatesRoutes);
+app.use('/api/reports', reportsRoutes);
 
 // Serve built React frontend if present
 const frontendDist = path.resolve(process.cwd(), '../frontend/dist');
@@ -49,6 +52,15 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: err.message || 'Internal server error' });
 });
 
-app.listen(PORT, () => {
-  console.log(`BD School Management Backend running at http://localhost:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`BD School Management System running:`);
+  console.log(`  Local:   http://localhost:${PORT}`);
+  const nets = os.networkInterfaces();
+  for (const name of Object.keys(nets)) {
+    for (const net of nets[name] || []) {
+      if (net.family === 'IPv4' && !net.internal) {
+        console.log(`  Network: http://${net.address}:${PORT} (${name})`);
+      }
+    }
+  }
 });

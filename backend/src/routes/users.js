@@ -105,6 +105,7 @@ router.put('/:id', requirePermission('users:manage'), (req, res) => {
   }
 
   const {
+    username = existing.username,
     full_name = existing.full_name,
     full_name_bn = existing.full_name_bn,
     email = existing.email,
@@ -121,6 +122,12 @@ router.put('/:id', requirePermission('users:manage'), (req, res) => {
     return res.status(400).json({ error: 'You cannot disable your own active admin account.' });
   }
 
+  const nextUsername = existing.username === 'admin' ? 'admin' : (username || existing.username).trim();
+  if (nextUsername !== existing.username) {
+    const dup = db.prepare('SELECT id FROM users WHERE username = ? AND id != ?').get(nextUsername, userId);
+    if (dup) return res.status(409).json({ error: 'Username already taken by another staff user.' });
+  }
+
   let permJson = existing.permissions_json;
   if (Array.isArray(permissions)) {
     permJson = JSON.stringify(permissions);
@@ -130,10 +137,11 @@ router.put('/:id', requirePermission('users:manage'), (req, res) => {
 
   db.prepare(
     `UPDATE users SET
-      full_name = ?, full_name_bn = ?, email = ?, phone = ?, designation = ?,
+      username = ?, full_name = ?, full_name_bn = ?, email = ?, phone = ?, designation = ?,
       role_key = ?, role_label = ?, permissions_json = ?, is_active = ?, password_hash = ?
      WHERE id = ?`
   ).run(
+    nextUsername,
     full_name,
     full_name_bn,
     email,

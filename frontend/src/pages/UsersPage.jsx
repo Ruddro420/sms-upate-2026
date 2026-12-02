@@ -193,7 +193,7 @@ export function UsersPage() {
                     onClick={() => openEdit(u)}
                     className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-100 inline-flex items-center gap-1"
                   >
-                    <Edit3 className="h-3.5 w-3.5" /> Edit Access
+                    <Edit3 className="h-3.5 w-3.5" /> Edit Details & Access
                   </button>
                   {u.username !== 'admin' && (
                     <button onClick={() => handleDelete(u)} className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg">
@@ -220,7 +220,7 @@ export function UsersPage() {
               <input
                 type="text"
                 required
-                disabled={Boolean(editingUser)}
+                disabled={editingUser?.username === 'admin'}
                 value={form.username}
                 onChange={(e) => setForm({ ...form, username: e.target.value })}
                 className="w-full p-2.5 border rounded-xl disabled:bg-slate-100"

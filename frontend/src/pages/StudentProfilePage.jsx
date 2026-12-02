@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Search, CreditCard, Award, FileBadge, CalendarCheck, Wallet, FileText } from 'lucide-react';
+import { Search, CreditCard, Award, FileBadge, CalendarCheck, Wallet, FileText, Edit3, Trash2 } from 'lucide-react';
 import { apiRequest } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { hasPermission } from '../utils/permissions';
 import { Modal } from '../components/Modal';
+import { StudentFormModal } from '../components/StudentFormModal';
 import {
   AdmitCardDoc,
+  FeeReceiptDoc,
   MarksheetDoc,
   ProsongsaPottroDoc,
   StudentIdCardDoc,
@@ -12,9 +15,12 @@ import {
 } from '../components/PrintableDocs';
 
 export function StudentProfilePage({ initialStudentId }) {
-  const { schoolSettings } = useAuth();
+  const { user, schoolSettings } = useAuth();
+  const canManage = hasPermission(user, 'students:manage');
   const [searchId, setSearchId] = useState(initialStudentId || '202606001');
   const [data, setData] = useState(null);
+  const [structure, setStructure] = useState({ sessions: [], classes: [], sections: [] });
+  const [editOpen, setEditOpen] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [printModal, setPrintModal] = useState({ open: false, title: '', type: '', payload: null });
@@ -36,9 +42,25 @@ export function StudentProfilePage({ initialStudentId }) {
   };
 
   useEffect(() => {
+    apiRequest('/api/academics/structure').then(setStructure).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     fetchLookup(initialStudentId || '202606001');
     if (initialStudentId) setSearchId(initialStudentId);
   }, [initialStudentId]);
+
+  const handleDeleteStudent = async () => {
+    if (!data?.student) return;
+    if (!confirm(`Delete student "${data.student.full_name}" (ID: ${data.student.student_uid})?`)) return;
+    try {
+      await apiRequest(`/api/students/${data.student.id}`, { method: 'DELETE' });
+      setData(null);
+      setError('Student deleted successfully.');
+    } catch (err) {
+      alert(err.message);
+    }
+  };
 
   const openAdmitCard = async (examId) => {
     const res = await apiRequest(`/api/certificates/admit-cards?exam_id=${examId}&student_uid=${data.student.student_uid}`);
@@ -129,6 +151,22 @@ export function StudentProfilePage({ initialStudentId }) {
                   <FileText className="h-4 w-4" /> Vorti Slip
                 </button>
               )}
+              {canManage && (
+                <>
+                  <button
+                    onClick={() => setEditOpen(true)}
+                    className="px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-amber-100"
+                  >
+                    <Edit3 className="h-4 w-4" /> Edit Student
+                  </button>
+                  <button
+                    onClick={handleDeleteStudent}
+                    className="px-4 py-2 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-red-100"
+                  >
+                    <Trash2 className="h-4 w-4" /> Delete Student
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -149,10 +187,28 @@ export function StudentProfilePage({ initialStudentId }) {
               <div className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2">
                 <Wallet className="h-4 w-4 text-emerald-600" /> Fee Payments ({data.fees.length})
               </div>
-              {data.fees.slice(0, 3).map((f) => (
-                <div key={f.id} className="text-xs flex justify-between py-1 border-b border-slate-100">
-                  <span>{f.fee_type}</span>
-                  <strong className="text-emerald-700">৳{f.paid_amount}</strong>
+              {data.fees.slice(0, 4).map((f) => (
+                <div key={f.id} className="text-xs flex items-center justify-between py-1.5 border-b border-slate-100 gap-2">
+                  <div>
+                    <div className="font-semibold text-slate-800">{f.fee_type}</div>
+                    <div className="text-[11px] text-slate-500">{f.receipt_no} • {f.month_label}</div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <strong className="text-emerald-700">৳{f.paid_amount}</strong>
+                    <button
+                      onClick={() =>
+                        setPrintModal({
+                          open: true,
+                          title: `Fee Receipt — ${f.receipt_no}`,
+                          type: 'fee_receipt',
+                          payload: { ...f, ...data.student, receipt_no: f.receipt_no },
+                        })
+                      }
+                      className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold hover:bg-emerald-100"
+                    >
+                      Slip
+                    </button>
+                  </div>
                 </div>
               ))}
               {data.fees.length === 0 && <p className="text-xs text-slate-400">No payments recorded yet.</p>}
@@ -258,10 +314,12 @@ export function StudentProfilePage({ initialStudentId }) {
         open={printModal.open}
         onClose={() => setPrintModal({ open: false, title: '', type: '', payload: null })}
         title={printModal.title}
+        pdfFileName={`${printModal.type}-${data?.student?.student_uid || 'student'}`}
         onPrint={() => window.print()}
       >
         {printModal.type === 'id_card' && <StudentIdCardDoc student={printModal.payload} settings={schoolSettings} />}
         {printModal.type === 'vorti_slip' && <VortiSlipDoc admission={printModal.payload} settings={schoolSettings} />}
+        {printModal.type === 'fee_receipt' && <FeeReceiptDoc payment={printModal.payload} settings={schoolSettings} />}
         {printModal.type === 'admit' && (
           <AdmitCardDoc student={printModal.payload.student} exam={printModal.payload.exam} routine={printModal.payload.routine} settings={schoolSettings} />
         )}
@@ -284,6 +342,13 @@ export function StudentProfilePage({ initialStudentId }) {
           </div>
         )}
       </Modal>
+      <StudentFormModal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        student={data?.student}
+        structure={structure}
+        onSaved={() => fetchLookup(data?.student?.student_uid)}
+      />
     </div>
   );
 }

@@ -183,7 +183,9 @@ router.put('/settings', requirePermission('settings:manage'), (req, res) => {
     `UPDATE school_settings SET
       school_name = ?, school_name_bn = ?, eiin = ?, school_code = ?, established_year = ?,
       address = ?, address_bn = ?, phone = ?, email = ?, website = ?,
-      headmaster_name = ?, headmaster_name_bn = ?, motto = ?, logo_data = ?, updated_at = CURRENT_TIMESTAMP
+      headmaster_name = ?, headmaster_name_bn = ?, motto = ?, logo_data = ?,
+      theme_color = ?, doc_template = ?, doc_orientation = ?, doc_show_bangla = ?, admit_instructions = ?,
+      updated_at = CURRENT_TIMESTAMP
      WHERE id = 1`
   ).run(
     b.school_name ?? cur.school_name,
@@ -199,7 +201,12 @@ router.put('/settings', requirePermission('settings:manage'), (req, res) => {
     b.headmaster_name ?? cur.headmaster_name,
     b.headmaster_name_bn ?? cur.headmaster_name_bn,
     b.motto ?? cur.motto,
-    b.logo_data ?? cur.logo_data
+    b.logo_data ?? cur.logo_data,
+    b.theme_color ?? cur.theme_color ?? '#047857',
+    b.doc_template ?? cur.doc_template ?? 'classic',
+    b.doc_orientation ?? cur.doc_orientation ?? 'portrait',
+    b.doc_show_bangla !== undefined ? (b.doc_show_bangla ? 1 : 0) : (cur.doc_show_bangla ?? 1),
+    b.admit_instructions ?? cur.admit_instructions ?? ''
   );
   res.json({ message: 'School settings saved.' });
 });

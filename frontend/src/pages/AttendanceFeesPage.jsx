@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarCheck, Wallet, Save, Plus } from 'lucide-react';
+import { CalendarCheck, Wallet, Save, Plus, Printer, Search } from 'lucide-react';
 import { apiRequest } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { hasPermission } from '../utils/permissions';
+import { Modal } from '../components/Modal';
+import { FeeReceiptDoc } from '../components/PrintableDocs';
 
 export function AttendanceFeesPage() {
-  const { user } = useAuth();
+  const { user, schoolSettings } = useAuth();
   const canAtt = hasPermission(user, 'attendance:manage');
   const canFees = hasPermission(user, 'fees:manage');
 
@@ -13,11 +15,14 @@ export function AttendanceFeesPage() {
   const [structure, setStructure] = useState({ sessions: [], classes: [], sections: [] });
   const [sessionId, setSessionId] = useState('');
   const [classId, setClassId] = useState('');
+  const [sectionId, setSectionId] = useState('');
   const [attDate, setAttDate] = useState(new Date().toISOString().slice(0, 10));
   const [attRows, setAttRows] = useState([]);
   const [msg, setMsg] = useState('');
 
   const [payments, setPayments] = useState([]);
+  const [feeSearch, setFeeSearch] = useState('');
+  const [selectedReceipt, setSelectedReceipt] = useState(null);
   const [feeForm, setFeeForm] = useState({
     student_uid: '202606001',
     fee_type: 'Monthly Tuition Fee',
@@ -25,6 +30,7 @@ export function AttendanceFeesPage() {
     amount: 800,
     paid_amount: 800,
     payment_method: 'Cash',
+    remarks: '',
   });
 
   useEffect(() => {
@@ -40,24 +46,32 @@ export function AttendanceFeesPage() {
 
   const loadAttendance = async () => {
     if (!sessionId || !classId || !attDate) return;
-    const res = await apiRequest(`/api/students/attendance/sheet?session_id=${sessionId}&class_id=${classId}&attendance_date=${attDate}`);
+    const res = await apiRequest(
+      `/api/students/attendance/sheet?session_id=${sessionId}&class_id=${classId}&section_id=${sectionId}&attendance_date=${attDate}`
+    );
     setAttRows(res.rows || []);
   };
 
   useEffect(() => {
     if (canAtt) loadAttendance();
-  }, [sessionId, classId, attDate]);
+  }, [sessionId, classId, sectionId, attDate]);
 
   const saveAttendance = async () => {
     await apiRequest('/api/students/attendance/save', {
       method: 'POST',
-      body: JSON.stringify({ session_id: Number(sessionId), class_id: Number(classId), attendance_date: attDate, entries: attRows }),
+      body: JSON.stringify({
+        session_id: Number(sessionId),
+        class_id: Number(classId),
+        section_id: sectionId ? Number(sectionId) : null,
+        attendance_date: attDate,
+        entries: attRows,
+      }),
     });
     setMsg(`Attendance saved for ${attDate}`);
   };
 
-  const loadFees = async () => {
-    const res = await apiRequest('/api/students/fees/list');
+  const loadFees = async (q = feeSearch) => {
+    const res = await apiRequest(`/api/students/fees/list?search=${encodeURIComponent(q || '')}`);
     setPayments(res.payments || []);
   };
 
@@ -69,7 +83,10 @@ export function AttendanceFeesPage() {
         body: JSON.stringify(feeForm),
       });
       setMsg(`Receipt ${res.receipt_no} created!`);
-      loadFees();
+      await loadFees('');
+      if (res.payment) {
+        setSelectedReceipt(res.payment);
+      }
     } catch (err) {
       alert(err.message);
     }
@@ -95,7 +112,7 @@ export function AttendanceFeesPage() {
               tab === 'fees' ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'
             }`}
           >
-            <Wallet className="h-4 w-4" /> Fee Collection (বেতন ও ফি)
+            <Wallet className="h-4 w-4" /> Fee Collection & Slip (বেতন, পরীক্ষার ফি ও রসিদ)
           </button>
         )}
       </div>
@@ -114,8 +131,17 @@ export function AttendanceFeesPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">Class</label>
-                <select value={classId} onChange={(e) => setClassId(e.target.value)} className="p-2 border rounded-xl text-sm">
+                <select value={classId} onChange={(e) => { setClassId(e.target.value); setSectionId(''); }} className="p-2 border rounded-xl text-sm">
                   {structure.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Section</label>
+                <select value={sectionId} onChange={(e) => setSectionId(e.target.value)} className="p-2 border rounded-xl text-sm">
+                  <option value="">All Sections</option>
+                  {structure.sections
+                    .filter((sec) => String(sec.class_id) === String(classId))
+                    .map((sec) => <option key={sec.id} value={sec.id}>{sec.name}</option>)}
                 </select>
               </div>
               <div>
@@ -173,7 +199,7 @@ export function AttendanceFeesPage() {
       {tab === 'fees' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <form onSubmit={collectFee} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 text-sm h-fit">
-            <h3 className="font-bold text-slate-800">Collect Student Fee</h3>
+            <h3 className="font-bold text-slate-800">Collect Student Fee (ফি আদায় করুন)</h3>
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">Student ID Number *</label>
               <input type="text" required value={feeForm.student_uid} onChange={(e) => setFeeForm({ ...feeForm, student_uid: e.target.value })} className="w-full p-2.5 border rounded-xl" />
@@ -182,14 +208,24 @@ export function AttendanceFeesPage() {
               <label className="block text-xs font-semibold text-slate-600 mb-1">Fee Type</label>
               <select value={feeForm.fee_type} onChange={(e) => setFeeForm({ ...feeForm, fee_type: e.target.value })} className="w-full p-2.5 border rounded-xl">
                 <option>Monthly Tuition Fee</option>
-                <option>Admission Fee</option>
                 <option>Exam Fee</option>
+                <option>Regular Fee</option>
                 <option>Session Fee</option>
+                <option>Admission Fee</option>
+                <option>Form Fill-up / Registration Fee</option>
+                <option>Development / Lab Fee</option>
+                <option>Other Fee</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Month / Note</label>
-              <input type="text" value={feeForm.month_label} onChange={(e) => setFeeForm({ ...feeForm, month_label: e.target.value })} className="w-full p-2.5 border rounded-xl" />
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Month / Exam Name / Note</label>
+              <input
+                type="text"
+                placeholder="e.g. Annual Exam 2026 / December 2026"
+                value={feeForm.month_label}
+                onChange={(e) => setFeeForm({ ...feeForm, month_label: e.target.value })}
+                className="w-full p-2.5 border rounded-xl"
+              />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
@@ -206,13 +242,43 @@ export function AttendanceFeesPage() {
                 </select>
               </div>
             </div>
-            <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-700 text-white font-bold inline-flex items-center justify-center gap-1.5">
-              <Plus className="h-4 w-4" /> Collect Fee & Issue Receipt
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Remarks (Optional)</label>
+              <input
+                type="text"
+                placeholder="Any extra note..."
+                value={feeForm.remarks}
+                onChange={(e) => setFeeForm({ ...feeForm, remarks: e.target.value })}
+                className="w-full p-2.5 border rounded-xl"
+              />
+            </div>
+            <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold inline-flex items-center justify-center gap-1.5">
+              <Plus className="h-4 w-4" /> Collect Fee & Generate Slip
             </button>
           </form>
 
           <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 overflow-x-auto">
-            <div className="p-4 border-b font-bold text-slate-800">Recent Fee Receipts</div>
+            <div className="p-4 border-b flex flex-wrap items-center justify-between gap-3">
+              <span className="font-bold text-slate-800">Fee Receipts & Slips (রসিদ তালিকা)</span>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  loadFees(feeSearch);
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={feeSearch}
+                  onChange={(e) => setFeeSearch(e.target.value)}
+                  placeholder="Receipt no, Student ID, Name..."
+                  className="px-3 py-1.5 border rounded-lg text-xs"
+                />
+                <button type="submit" className="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1">
+                  <Search className="h-3.5 w-3.5" /> Search
+                </button>
+              </form>
+            </div>
             <table className="w-full text-sm text-left">
               <thead className="bg-slate-50 border-b text-xs uppercase text-slate-600">
                 <tr>
@@ -221,19 +287,31 @@ export function AttendanceFeesPage() {
                   <th className="p-3">Fee Type</th>
                   <th className="p-3">Method</th>
                   <th className="p-3 text-right">Amount</th>
+                  <th className="p-3 text-right">Slip / Print</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {payments.map((p) => (
-                  <tr key={p.id}>
+                  <tr key={p.id} className="hover:bg-slate-50">
                     <td className="p-3 font-bold text-emerald-800">{p.receipt_no}</td>
                     <td className="p-3">
                       <div className="font-semibold">{p.full_name}</div>
                       <div className="text-xs text-slate-500">{p.student_uid} • {p.class_name}</div>
                     </td>
-                    <td className="p-3 text-xs">{p.fee_type} ({p.month_label})</td>
+                    <td className="p-3 text-xs">
+                      <div className="font-semibold">{p.fee_type}</div>
+                      <div className="text-slate-500">{p.month_label}</div>
+                    </td>
                     <td className="p-3 text-xs">{p.payment_method}</td>
                     <td className="p-3 text-right font-bold text-emerald-700">৳ {p.paid_amount}</td>
+                    <td className="p-3 text-right">
+                      <button
+                        onClick={() => setSelectedReceipt(p)}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 inline-flex items-center gap-1"
+                      >
+                        <Printer className="h-3.5 w-3.5" /> Print Slip
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -241,6 +319,16 @@ export function AttendanceFeesPage() {
           </div>
         </div>
       )}
+
+      <Modal
+        open={Boolean(selectedReceipt)}
+        onClose={() => setSelectedReceipt(null)}
+        title={`Fee Receipt Slip — ${selectedReceipt?.receipt_no || ''}`}
+        pdfFileName={`Fee-Slip-${selectedReceipt?.receipt_no || 'receipt'}`}
+        onPrint={() => window.print()}
+      >
+        <FeeReceiptDoc payment={selectedReceipt} settings={schoolSettings} />
+      </Modal>
     </div>
   );
 }

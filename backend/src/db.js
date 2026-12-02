@@ -48,6 +48,11 @@ function initSchema(db) {
       headmaster_name_bn TEXT NOT NULL,
       motto TEXT DEFAULT 'Knowledge is Power',
       logo_data TEXT DEFAULT '',
+      theme_color TEXT DEFAULT '#047857',
+      doc_template TEXT DEFAULT 'classic',
+      doc_orientation TEXT DEFAULT 'portrait',
+      doc_show_bangla INTEGER DEFAULT 1,
+      admit_instructions TEXT DEFAULT 'পরীক্ষা শুরুর ৩০ মিনিট পূর্বে আসন গ্রহণ করতে হবে। প্রবেশপত্র ব্যতীত পরীক্ষায় অংশগ্রহণ করা যাবে না। মোবাইল ফোন বা ইলেকট্রনিক ডিভাইস আনা সম্পূর্ণ নিষিদ্ধ।',
       updated_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -340,6 +345,21 @@ function initSchema(db) {
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
   `);
+
+  // Safe migrations for existing school.db installations
+  const cols = db.prepare('PRAGMA table_info(school_settings)').all().map((c) => c.name);
+  const migrations = [
+    ['theme_color', "TEXT DEFAULT '#047857'"],
+    ['doc_template', "TEXT DEFAULT 'classic'"],
+    ['doc_orientation', "TEXT DEFAULT 'portrait'"],
+    ['doc_show_bangla', 'INTEGER DEFAULT 1'],
+    ['admit_instructions', "TEXT DEFAULT 'পরীক্ষা শুরুর ৩০ মিনিট পূর্বে আসন গ্রহণ করতে হবে। প্রবেশপত্র ব্যতীত পরীক্ষায় অংশগ্রহণ করা যাবে না। মোবাইল ফোন বা ইলেকট্রনিক ডিভাইস আনা সম্পূর্ণ নিষিদ্ধ।'"],
+  ];
+  for (const [col, def] of migrations) {
+    if (!cols.includes(col)) {
+      db.exec(`ALTER TABLE school_settings ADD COLUMN ${col} ${def};`);
+    }
+  }
 }
 
 function seedIfEmpty(db) {

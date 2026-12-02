@@ -49,6 +49,10 @@ export function fileToBase64(file, maxWidth = 360) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
+      if (file.type === 'image/svg+xml') {
+        resolve(e.target.result);
+        return;
+      }
       const img = new Image();
       img.onload = () => {
         const scale = Math.min(1, maxWidth / img.width);
@@ -57,7 +61,8 @@ export function fileToBase64(file, maxWidth = 360) {
         canvas.height = Math.round(img.height * scale);
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.8));
+        const outType = file.type === 'image/png' || file.type === 'image/webp' ? 'image/png' : 'image/jpeg';
+        resolve(canvas.toDataURL(outType, 0.88));
       };
       img.onerror = () => resolve(e.target.result);
       img.src = e.target.result;

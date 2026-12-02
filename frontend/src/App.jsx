@@ -15,6 +15,7 @@ import { AttendanceFeesPage } from './pages/AttendanceFeesPage';
 import { AcademicsPage } from './pages/AcademicsPage';
 import { UsersPage } from './pages/UsersPage';
 import { SettingsNoticesPage } from './pages/SettingsNoticesPage';
+import { ReportsPage } from './pages/ReportsPage';
 
 function MainApp() {
   const { user, loading } = useAuth();
@@ -68,6 +69,7 @@ function MainApp() {
       {activePage === 'results' && <ResultsPage />}
       {activePage === 'certificates' && <CertificatesPage />}
       {activePage === 'attendance_fees' && <AttendanceFeesPage />}
+      {activePage === 'reports' && <ReportsPage />}
       {activePage === 'academics' && <AcademicsPage />}
       {activePage === 'users' && <UsersPage />}
       {activePage === 'settings' && <SettingsNoticesPage />}

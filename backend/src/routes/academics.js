@@ -101,6 +101,31 @@ router.put('/sessions/:id/activate', requirePermission('academics:manage'), (req
   res.json({ message: 'Active session updated.' });
 });
 
+router.put('/sessions/:id', requirePermission('academics:manage'), (req, res) => {
+  const id = Number(req.params.id);
+  const { name } = req.body || {};
+  if (!name) return res.status(400).json({ error: 'Session name is required.' });
+  const db = getDb();
+  try {
+    db.prepare('UPDATE academic_sessions SET name = ? WHERE id = ?').run(name.trim(), id);
+    res.json({ message: 'Session updated.' });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.delete('/sessions/:id', requirePermission('academics:manage'), (req, res) => {
+  const id = Number(req.params.id);
+  const db = getDb();
+  const sess = db.prepare('SELECT * FROM academic_sessions WHERE id = ?').get(id);
+  if (!sess) return res.status(404).json({ error: 'Session not found.' });
+  if (sess.is_active) return res.status(400).json({ error: 'Cannot delete the active session.' });
+  const hasStudents = db.prepare('SELECT COUNT(*) as c FROM students WHERE session_id = ?').get(id).c;
+  if (hasStudents > 0) return res.status(400).json({ error: 'Cannot delete session with enrolled students.' });
+  db.prepare('DELETE FROM academic_sessions WHERE id = ?').run(id);
+  res.json({ message: 'Session deleted.' });
+});
+
 // Classes CRUD
 router.post('/classes', requirePermission('academics:manage'), (req, res) => {
   const { name, name_bn = '', level_order = 1, has_groups = 0 } = req.body || {};
@@ -116,6 +141,45 @@ router.post('/classes', requirePermission('academics:manage'), (req, res) => {
   }
 });
 
+router.put('/classes/:id', requirePermission('academics:manage'), (req, res) => {
+  const id = Number(req.params.id);
+  const db = getDb();
+  const cur = db.prepare('SELECT * FROM classes WHERE id = ?').get(id);
+  if (!cur) return res.status(404).json({ error: 'Class not found.' });
+  const { name = cur.name, name_bn = cur.name_bn, level_order = cur.level_order, has_groups = cur.has_groups } = req.body || {};
+  try {
+    db.prepare('UPDATE classes SET name = ?, name_bn = ?, level_order = ?, has_groups = ? WHERE id = ?').run(
+      name.trim(),
+      name_bn,
+      Number(level_order),
+      has_groups ? 1 : 0,
+      id
+    );
+    res.json({ message: 'Class updated.' });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.delete('/classes/:id', requirePermission('academics:manage'), (req, res) => {
+  const id = Number(req.params.id);
+  const db = getDb();
+  const hasStudents = db.prepare('SELECT COUNT(*) as c FROM students WHERE class_id = ?').get(id).c;
+  if (hasStudents > 0) {
+    return res.status(400).json({ error: 'Cannot delete class while students are enrolled in it.' });
+  }
+  const hasExams = db.prepare('SELECT COUNT(*) as c FROM exams WHERE class_id = ?').get(id).c;
+  if (hasExams > 0) {
+    return res.status(400).json({ error: 'Cannot delete class that has exams linked to it.' });
+  }
+  const hasAdm = db.prepare('SELECT COUNT(*) as c FROM admissions WHERE applying_class_id = ?').get(id).c;
+  if (hasAdm > 0) {
+    return res.status(400).json({ error: 'Cannot delete class with admission applications.' });
+  }
+  db.prepare('DELETE FROM classes WHERE id = ?').run(id);
+  res.json({ message: 'Class deleted.' });
+});
+
 // Sections CRUD
 router.post('/sections', requirePermission('academics:manage'), (req, res) => {
   const { class_id, name, capacity = 60 } = req.body || {};
@@ -126,6 +190,25 @@ router.post('/sections', requirePermission('academics:manage'), (req, res) => {
       .prepare('INSERT INTO sections (class_id, name, capacity) VALUES (?, ?, ?)')
       .run(Number(class_id), name.trim(), Number(capacity));
     res.status(201).json({ id: Number(info.lastInsertRowid), message: 'Section added.' });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.put('/sections/:id', requirePermission('academics:manage'), (req, res) => {
+  const id = Number(req.params.id);
+  const db = getDb();
+  const cur = db.prepare('SELECT * FROM sections WHERE id = ?').get(id);
+  if (!cur) return res.status(404).json({ error: 'Section not found.' });
+  const { class_id = cur.class_id, name = cur.name, capacity = cur.capacity } = req.body || {};
+  try {
+    db.prepare('UPDATE sections SET class_id = ?, name = ?, capacity = ? WHERE id = ?').run(
+      Number(class_id),
+      name.trim(),
+      Number(capacity),
+      id
+    );
+    res.json({ message: 'Section updated.' });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -177,6 +260,33 @@ router.post('/subjects', requirePermission('academics:manage'), (req, res) => {
   res.status(201).json({ id: Number(info.lastInsertRowid), message: 'Subject added.' });
 });
 
+router.put('/subjects/:id', requirePermission('academics:manage'), (req, res) => {
+  const id = Number(req.params.id);
+  const db = getDb();
+  const cur = db.prepare('SELECT * FROM subjects WHERE id = ?').get(id);
+  if (!cur) return res.status(404).json({ error: 'Subject not found.' });
+  const b = req.body || {};
+  db.prepare(
+    `UPDATE subjects SET
+      class_id = ?, code = ?, name = ?, name_bn = ?, group_name = ?,
+      full_marks = ?, pass_marks = ?, cq_max = ?, mcq_max = ?, practical_max = ?
+     WHERE id = ?`
+  ).run(
+    Number(b.class_id ?? cur.class_id),
+    (b.code ?? cur.code).trim(),
+    (b.name ?? cur.name).trim(),
+    b.name_bn ?? cur.name_bn,
+    b.group_name ?? cur.group_name,
+    Number(b.full_marks ?? cur.full_marks),
+    Number(b.pass_marks ?? cur.pass_marks),
+    Number(b.cq_max ?? cur.cq_max),
+    Number(b.mcq_max ?? cur.mcq_max),
+    Number(b.practical_max ?? cur.practical_max),
+    id
+  );
+  res.json({ message: 'Subject updated.' });
+});
+
 router.delete('/subjects/:id', requirePermission('academics:manage'), (req, res) => {
   const db = getDb();
   db.prepare('DELETE FROM subjects WHERE id = ?').run(Number(req.params.id));
@@ -217,6 +327,33 @@ router.post('/teachers', requirePermission('academics:manage'), (req, res) => {
     .run(teacher_code, full_name.trim(), full_name_bn, designation, subject_specialty, qualification, phone, email, joining_date);
 
   res.status(201).json({ id: Number(info.lastInsertRowid), teacher_code, message: 'Teacher added.' });
+});
+
+router.put('/teachers/:id', requirePermission('academics:manage'), (req, res) => {
+  const id = Number(req.params.id);
+  const db = getDb();
+  const cur = db.prepare('SELECT * FROM teachers WHERE id = ?').get(id);
+  if (!cur) return res.status(404).json({ error: 'Teacher not found.' });
+
+  const b = req.body || {};
+  db.prepare(
+    `UPDATE teachers SET
+      full_name = ?, full_name_bn = ?, designation = ?, subject_specialty = ?,
+      qualification = ?, phone = ?, email = ?, joining_date = ?, status = ?
+     WHERE id = ?`
+  ).run(
+    b.full_name ?? cur.full_name,
+    b.full_name_bn ?? cur.full_name_bn,
+    b.designation ?? cur.designation,
+    b.subject_specialty ?? cur.subject_specialty,
+    b.qualification ?? cur.qualification,
+    b.phone ?? cur.phone,
+    b.email ?? cur.email,
+    b.joining_date ?? cur.joining_date,
+    b.status ?? cur.status,
+    id
+  );
+  res.json({ message: 'Teacher details updated.' });
 });
 
 router.delete('/teachers/:id', requirePermission('academics:manage'), (req, res) => {

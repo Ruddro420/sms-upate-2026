@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Eye, Plus, Search, CreditCard } from 'lucide-react';
-import { apiRequest, fileToBase64 } from '../utils/api';
+import { Eye, Plus, Search, CreditCard, Edit3, Trash2 } from 'lucide-react';
+import { apiRequest } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { hasPermission } from '../utils/permissions';
 import { Modal } from '../components/Modal';
 import { StudentIdCardDoc } from '../components/PrintableDocs';
+import { StudentFormModal } from '../components/StudentFormModal';
 
 export function StudentsPage({ onOpenStudentProfile }) {
   const { user, schoolSettings } = useAuth();
@@ -13,26 +14,9 @@ export function StudentsPage({ onOpenStudentProfile }) {
   const [students, setStudents] = useState([]);
   const [structure, setStructure] = useState({ sessions: [], classes: [], sections: [] });
   const [filters, setFilters] = useState({ session_id: '', class_id: '', status: 'Active', search: '' });
-  const [showAdd, setShowAdd] = useState(false);
+  const [formModal, setFormModal] = useState({ open: false, student: null });
   const [idCardStudent, setIdCardStudent] = useState(null);
-
-  const [form, setForm] = useState({
-    session_id: '',
-    class_id: '',
-    section_id: '',
-    group_name: 'General',
-    full_name: '',
-    full_name_bn: '',
-    father_name: '',
-    mother_name: '',
-    dob: '',
-    birth_reg_no: '',
-    gender: 'Male',
-    blood_group: 'O+',
-    guardian_phone: '',
-    present_address: '',
-    photo_data: '',
-  });
+  const [msg, setMsg] = useState('');
 
   const load = async () => {
     const [stData, listData] = await Promise.all([
@@ -45,52 +29,47 @@ export function StudentsPage({ onOpenStudentProfile }) {
     ]);
     setStructure(stData);
     setStudents(listData.students || []);
-    const activeSess = stData.sessions?.find((s) => s.is_active) || stData.sessions?.[0];
-    const firstCls = stData.classes?.[0];
-    setForm((prev) => ({
-      ...prev,
-      session_id: prev.session_id || (activeSess ? String(activeSess.id) : ''),
-      class_id: prev.class_id || (firstCls ? String(firstCls.id) : ''),
-    }));
   };
 
   useEffect(() => {
     load();
   }, [filters.session_id, filters.class_id, filters.status]);
 
-  const handleAddStudent = async (e) => {
-    e.preventDefault();
+  const handleDelete = async (st) => {
+    if (!confirm(`Delete student "${st.full_name}" (ID: ${st.student_uid})? This will also remove their marks, attendance, and fee records.`)) {
+      return;
+    }
     try {
-      const res = await apiRequest('/api/students', {
-        method: 'POST',
-        body: JSON.stringify(form),
-      });
-      alert(`Student added! Student ID: ${res.student_uid}, Roll: ${res.roll_number}`);
-      setShowAdd(false);
+      const res = await apiRequest(`/api/students/${st.id}`, { method: 'DELETE' });
+      setMsg(res.message);
       load();
     } catch (err) {
       alert(err.message);
     }
   };
 
-  const classSections = structure.sections.filter((sec) => String(sec.class_id) === String(form.class_id));
-
   return (
     <div className="space-y-5">
       <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold text-slate-800">Students Directory (শিক্ষার্থী তালিকা)</h2>
-          <p className="text-xs text-slate-500">Click any student or search by Student ID Number to view full details, results & documents.</p>
+          <p className="text-xs text-slate-500">Click any student or search by Student ID Number to view details, edit, or delete.</p>
         </div>
         {canManage && (
           <button
-            onClick={() => setShowAdd(true)}
+            onClick={() => setFormModal({ open: true, student: null })}
             className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2.5 text-sm font-semibold"
           >
             <Plus className="h-4 w-4" /> Register Student
           </button>
         )}
       </div>
+
+      {msg && (
+        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold">
+          {msg}
+        </div>
+      )}
 
       {/* Filters */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-3 items-center">
@@ -123,6 +102,7 @@ export function StudentsPage({ onOpenStudentProfile }) {
         >
           <option value="Active">Active</option>
           <option value="Graduated">Graduated</option>
+          <option value="Inactive">Inactive</option>
           <option value="All">All</option>
         </select>
 
@@ -175,102 +155,64 @@ export function StudentsPage({ onOpenStudentProfile }) {
                     {st.status}
                   </span>
                 </td>
-                <td className="p-3.5 text-right space-x-2">
-                  <button
-                    onClick={() => setIdCardStudent(st)}
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-100 inline-flex items-center gap-1"
-                  >
-                    <CreditCard className="h-3.5 w-3.5" /> ID Card
-                  </button>
-                  <button
-                    onClick={() => onOpenStudentProfile(st.student_uid)}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 inline-flex items-center gap-1"
-                  >
-                    <Eye className="h-3.5 w-3.5" /> Details
-                  </button>
+                <td className="p-3.5 text-right">
+                  <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                    <button
+                      onClick={() => setIdCardStudent(st)}
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-100 inline-flex items-center gap-1"
+                    >
+                      <CreditCard className="h-3.5 w-3.5" /> ID Card
+                    </button>
+                    <button
+                      onClick={() => onOpenStudentProfile(st.student_uid)}
+                      className="px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 inline-flex items-center gap-1"
+                    >
+                      <Eye className="h-3.5 w-3.5" /> Details
+                    </button>
+                    {canManage && (
+                      <>
+                        <button
+                          onClick={() => setFormModal({ open: true, student: st })}
+                          className="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 text-xs font-semibold hover:bg-amber-100 inline-flex items-center gap-1"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" /> Edit
+                        </button>
+                        <button
+                          onClick={() => handleDelete(st)}
+                          className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200"
+                          title="Delete Student"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        {students.length === 0 && (
+          <div className="p-8 text-center text-sm text-slate-500">No students found.</div>
+        )}
       </div>
 
-      {/* Add Modal */}
-      <Modal open={showAdd} onClose={() => setShowAdd(false)} title="Register New Student">
-        <form onSubmit={handleAddStudent} className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Session *</label>
-            <select value={form.session_id} onChange={(e) => setForm({ ...form, session_id: e.target.value })} className="w-full p-2.5 border border-slate-300 rounded-xl" required>
-              {structure.sessions.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Class *</label>
-            <select value={form.class_id} onChange={(e) => setForm({ ...form, class_id: e.target.value, section_id: '' })} className="w-full p-2.5 border border-slate-300 rounded-xl" required>
-              {structure.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Section</label>
-            <select value={form.section_id} onChange={(e) => setForm({ ...form, section_id: e.target.value })} className="w-full p-2.5 border border-slate-300 rounded-xl">
-              <option value="">Auto Select</option>
-              {classSections.map((sec) => <option key={sec.id} value={sec.id}>{sec.name}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Student Name (English) *</label>
-            <input type="text" required value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="w-full p-2.5 border border-slate-300 rounded-xl" />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">নাম (বাংলায়)</label>
-            <input type="text" value={form.full_name_bn} onChange={(e) => setForm({ ...form, full_name_bn: e.target.value })} className="w-full p-2.5 border border-slate-300 rounded-xl font-bangla" />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Father's Name *</label>
-            <input type="text" required value={form.father_name} onChange={(e) => setForm({ ...form, father_name: e.target.value })} className="w-full p-2.5 border border-slate-300 rounded-xl" />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Mother's Name *</label>
-            <input type="text" required value={form.mother_name} onChange={(e) => setForm({ ...form, mother_name: e.target.value })} className="w-full p-2.5 border border-slate-300 rounded-xl" />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Date of Birth *</label>
-            <input type="date" required value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} className="w-full p-2.5 border border-slate-300 rounded-xl" />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Guardian Phone *</label>
-            <input type="text" required value={form.guardian_phone} onChange={(e) => setForm({ ...form, guardian_phone: e.target.value })} className="w-full p-2.5 border border-slate-300 rounded-xl" />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Present Address *</label>
-            <input type="text" required value={form.present_address} onChange={(e) => setForm({ ...form, present_address: e.target.value })} className="w-full p-2.5 border border-slate-300 rounded-xl" />
-          </div>
-          <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Photo (Optional)</label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  const b64 = await fileToBase64(file, 320);
-                  setForm({ ...form, photo_data: b64 });
-                }
-              }}
-              className="text-xs"
-            />
-          </div>
-          <div className="md:col-span-2 flex justify-end gap-2">
-            <button type="button" onClick={() => setShowAdd(false)} className="px-4 py-2 rounded-xl border border-slate-300">Cancel</button>
-            <button type="submit" className="px-5 py-2 rounded-xl bg-emerald-700 text-white font-semibold">Save Student</button>
-          </div>
-        </form>
-      </Modal>
+      <StudentFormModal
+        open={formModal.open}
+        onClose={() => setFormModal({ open: false, student: null })}
+        student={formModal.student}
+        structure={structure}
+        onSaved={(message) => {
+          setMsg(message);
+          load();
+        }}
+      />
 
       <Modal
         open={Boolean(idCardStudent)}
         onClose={() => setIdCardStudent(null)}
         title="Student Identity Card"
+        pdfFileName={`Student-ID-Card-${idCardStudent?.student_uid || 'student'}`}
         maxWidth="max-w-lg"
         onPrint={() => window.print()}
       >

@@ -30,15 +30,19 @@ export function LoginPage({ onBackPublic }) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden">
-        <div className="bg-emerald-800 text-white p-6 text-center relative">
+        <div className="text-white p-6 text-center relative" style={{ backgroundColor: schoolSettings?.theme_color || '#065f46' }}>
           <button
             onClick={onBackPublic}
-            className="absolute left-4 top-4 inline-flex items-center gap-1 text-xs bg-emerald-700/80 hover:bg-emerald-700 px-2.5 py-1.5 rounded-lg"
+            className="absolute left-4 top-4 inline-flex items-center gap-1 text-xs bg-black/20 hover:bg-black/30 px-2.5 py-1.5 rounded-lg"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Portal
           </button>
-          <div className="h-14 w-14 rounded-2xl bg-white/15 mx-auto flex items-center justify-center mb-3">
-            <GraduationCap className="h-8 w-8 text-amber-300" />
+          <div className="h-14 w-14 rounded-2xl bg-white/15 mx-auto flex items-center justify-center mb-3 overflow-hidden">
+            {schoolSettings?.logo_data ? (
+              <img src={schoolSettings.logo_data} alt="Logo" className="h-full w-full object-contain bg-white p-1" />
+            ) : (
+              <GraduationCap className="h-8 w-8 text-amber-300" />
+            )}
           </div>
           <h1 className="text-xl font-extrabold">{schoolSettings?.school_name || 'Shapla Ideal High School'}</h1>
           <p className="text-sm text-emerald-100 font-bangla">{schoolSettings?.school_name_bn || 'অ্যাডমিন ও স্টাফ লগইন'}</p>
