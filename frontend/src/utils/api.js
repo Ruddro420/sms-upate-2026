@@ -33,10 +33,19 @@ export async function apiRequest(path, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(apiUrl(path), {
-    ...options,
-    headers,
-  });
+  let res;
+  try {
+    res = await fetch(apiUrl(path), {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new Error(
+      API_BASE
+        ? `Cannot connect to Backend Server (${API_BASE}). Check that your Spaceship backend is running over HTTPS and accessible.`
+        : 'Backend API URL (VITE_API_URL) is not set in Vercel! Add VITE_API_URL in Vercel Environment Variables and Redeploy.'
+    );
+  }
 
   if (options.rawResponse) {
     if (!res.ok) {
@@ -44,6 +53,15 @@ export async function apiRequest(path, options = {}) {
       throw new Error(errText || 'Request failed');
     }
     return res;
+  }
+
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      API_BASE
+        ? `Backend (${API_BASE}) returned non-JSON response (${res.status}). Verify Spaceship Node.js App is running.`
+        : 'Backend API URL (VITE_API_URL) is not configured in Vercel! Add VITE_API_URL in Vercel Settings -> Environment Variables and Redeploy.'
+    );
   }
 
   const data = await res.json().catch(() => ({}));
