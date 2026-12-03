@@ -1,11 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { hashPassword, ROLE_PRESETS } from './auth.js';
 import { calculateGrade } from './grading.js';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-export const DB_PATH = path.join(DATA_DIR, 'school.db');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.resolve(__dirname, '../data');
+export const DB_PATH = process.env.DB_PATH ? path.resolve(process.env.DB_PATH) : path.join(DATA_DIR, 'school.db');
 
 let dbInstance = null;
 

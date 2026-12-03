@@ -406,17 +406,18 @@ export function AcademicsPage() {
             </select>
           </div>
 
-          <form onSubmit={addSubject} className="grid grid-cols-2 md:grid-cols-8 gap-2 text-xs">
-            <select value={newSubject.class_id} onChange={(e) => setNewSubject({ ...newSubject, class_id: e.target.value })} className="p-2 border rounded-xl">
+          <form onSubmit={addSubject} className="grid grid-cols-2 md:grid-cols-10 gap-2 text-xs">
+            <select value={newSubject.class_id} onChange={(e) => setNewSubject({ ...newSubject, class_id: e.target.value })} className="p-2 border rounded-xl md:col-span-2">
               {structure.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
             <input type="text" required placeholder="Code (101)" value={newSubject.code} onChange={(e) => setNewSubject({ ...newSubject, code: e.target.value })} className="p-2 border rounded-xl" />
-            <input type="text" required placeholder="Subject Name *" value={newSubject.name} onChange={(e) => setNewSubject({ ...newSubject, name: e.target.value })} className="p-2 border rounded-xl" />
+            <input type="text" required placeholder="Subject Name *" value={newSubject.name} onChange={(e) => setNewSubject({ ...newSubject, name: e.target.value })} className="p-2 border rounded-xl md:col-span-2" />
             <input type="text" placeholder="বাংলা নাম" value={newSubject.name_bn} onChange={(e) => setNewSubject({ ...newSubject, name_bn: e.target.value })} className="p-2 border rounded-xl font-bangla" />
             <input type="number" placeholder="Full" title="Full Marks" value={newSubject.full_marks} onChange={(e) => setNewSubject({ ...newSubject, full_marks: e.target.value })} className="p-2 border rounded-xl" />
             <input type="number" placeholder="CQ" title="CQ Max" value={newSubject.cq_max} onChange={(e) => setNewSubject({ ...newSubject, cq_max: e.target.value })} className="p-2 border rounded-xl" />
             <input type="number" placeholder="MCQ" title="MCQ Max" value={newSubject.mcq_max} onChange={(e) => setNewSubject({ ...newSubject, mcq_max: e.target.value })} className="p-2 border rounded-xl" />
-            <button type="submit" className="px-3 py-2 rounded-xl bg-emerald-700 text-white font-bold">Add Subject</button>
+            <input type="number" placeholder="Prac" title="Practical Max" value={newSubject.practical_max} onChange={(e) => setNewSubject({ ...newSubject, practical_max: e.target.value })} className="p-2 border rounded-xl" />
+            <button type="submit" className="px-3 py-2 rounded-xl bg-emerald-700 text-white font-bold md:col-span-10">Add Subject</button>
           </form>
 
           <div className="overflow-x-auto max-h-96">
@@ -644,6 +645,20 @@ export function AcademicsPage() {
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">MCQ Max</label>
               <input type="number" value={editingSubject.mcq_max} onChange={(e) => setEditingSubject({ ...editingSubject, mcq_max: e.target.value })} className="w-full p-2 border rounded-xl" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Practical Max</label>
+              <input type="number" min="0" value={editingSubject.practical_max ?? 0} onChange={(e) => setEditingSubject({ ...editingSubject, practical_max: e.target.value })} className="w-full p-2 border rounded-xl" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Group</label>
+              <select value={editingSubject.group_name || 'All'} onChange={(e) => setEditingSubject({ ...editingSubject, group_name: e.target.value })} className="w-full p-2 border rounded-xl">
+                <option value="All">All</option>
+                <option value="General">General</option>
+                <option value="Science">Science</option>
+                <option value="Humanities">Humanities</option>
+                <option value="Business Studies">Business Studies</option>
+              </select>
             </div>
             <div className="col-span-2 flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditingSubject(null)} className="px-4 py-2 rounded-xl border">Cancel</button>

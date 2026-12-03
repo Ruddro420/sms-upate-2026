@@ -193,7 +193,7 @@ export function ExamsMarksPage() {
           <select value={selectedSubjectId} onChange={(e) => setSelectedSubjectId(e.target.value)} className="w-full p-2.5 border border-slate-300 rounded-xl">
             {examSubjects.map((sub) => (
               <option key={sub.id} value={sub.id}>
-                {sub.code} — {sub.name} (Full: {sub.full_marks} | CQ:{sub.cq_max} MCQ:{sub.mcq_max})
+                {sub.code} — {sub.name} (Full: {sub.full_marks} | CQ:{sub.cq_max} MCQ:{sub.mcq_max} Prac:{sub.practical_max})
               </option>
             ))}
           </select>
@@ -220,7 +220,7 @@ export function ExamsMarksPage() {
                   <th className="p-3">Student Name</th>
                   <th className="p-3">CQ / Written (Max {sheet.subject.cq_max})</th>
                   <th className="p-3">MCQ (Max {sheet.subject.mcq_max})</th>
-                  <th className="p-3">Practical (Max {sheet.subject.practical_max})</th>
+                  <th className="p-3">Practical {sheet.subject.practical_max > 0 ? `(Max ${sheet.subject.practical_max})` : '(Optional)'}</th>
                   <th className="p-3">Absent</th>
                   <th className="p-3">Total</th>
                   <th className="p-3">Grade (GPA)</th>
@@ -263,8 +263,8 @@ export function ExamsMarksPage() {
                         <input
                           type="number"
                           min="0"
-                          max={sheet.subject.practical_max}
-                          disabled={row.is_absent || sheet.subject.practical_max === 0}
+                          max={sheet.subject.practical_max > 0 ? sheet.subject.practical_max : sheet.subject.full_marks}
+                          disabled={row.is_absent}
                           value={row.practical_marks}
                           onChange={(e) => updateEntry(idx, 'practical_marks', Number(e.target.value))}
                           className="w-20 p-1.5 border border-slate-300 rounded-lg disabled:bg-slate-100"
