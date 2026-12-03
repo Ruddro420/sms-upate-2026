@@ -1,0 +1,66 @@
+name: Deploy Backend to Spaceship Hosting
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy-spaceship:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup SSH & Rsync backend to Spaceship (preserving database)
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SPACESHIP_SSH_KEY }}
+          SSH_HOST: ${{ secrets.SPACESHIP_HOST }}
+          SSH_PORT: ${{ secrets.SPACESHIP_PORT || '22' }}
+          SSH_USER: ${{ secrets.SPACESHIP_USER }}
+          APP_DIR: ${{ secrets.SPACESHIP_APP_DIR || 'sms-backend' }}
+          HEALTH_URL: ${{ secrets.SPACESHIP_HEALTH_URL }}
+        run: |
+          if [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ] || [ -z "$SSH_PRIVATE_KEY" ]; then
+            echo "Spaceship SSH secrets are not configured yet. Skipping server deploy."
+            exit 0
+          fi
+
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+          # Ensure target directory exists
+          ssh -i ~/.ssh/id_rsa -p "$SSH_PORT" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" \
+            "mkdir -p ~/$APP_DIR ~/$APP_DIR/data ~/$APP_DIR/tmp"
+
+          # Sync backend files WITHOUT overwriting live SQLite data/ or node_modules/
+          rsync -avz --delete \
+            --exclude 'data/' \
+            --exclude 'node_modules/' \
+            --exclude '.env' \
+            -e "ssh -i ~/.ssh/id_rsa -p $SSH_PORT -o StrictHostKeyChecking=no" \
+            ./backend/ "$SSH_USER@$SSH_HOST:~/$APP_DIR/"
+
+          # Install dependencies using cPanel Node venv (if present) and restart Phusion Passenger
+          ssh -i ~/.ssh/id_rsa -p "$SSH_PORT" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" "
+            set -e
+            cd ~/$APP_DIR
+            VENV_BIN=\$(ls -d ~/nodevenv/$APP_DIR/*/bin 2>/dev/null | tail -n 1 || true)
+            if [ -n \"\$VENV_BIN\" ]; then
+              export PATH=\"\$VENV_BIN:\$PATH\"
+            fi
+            echo \"Using Node: \$(node -v)\"
+            npm install --omit=dev
+            mkdir -p tmp
+            touch tmp/restart.txt
+            echo 'Spaceship backend restarted successfully.'
+          "
+
+          # Optional health check
+          if [ -n "$HEALTH_URL" ]; then
+            sleep 5
+            curl -fsSL "$HEALTH_URL" && echo ""
+          fi

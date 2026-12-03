@@ -1,51 +1,61 @@
-# Server Deployment Guide (সার্ভারে হোস্ট করার গাইড)
+# Server Deployment & CI/CD Auto-Deploy Guide (সার্ভার ও অটো-ডিপ্লয় গাইড)
 
-এই প্রজেক্টটি আপনি **Spaceship Hosting (cPanel / VPS) + Vercel (Frontend)**, অথবা সম্পূর্ণ **একটি সার্ভারে (Spaceship / VPS / Render / Docker)** — দুইভাবেই চালাতে পারবেন।
+এই প্রজেক্টে **Spaceship Hosting (Backend + SQLite DB) + Vercel (Frontend) + GitHub Actions Auto-Deploy Pipeline** যুক্ত করা আছে।
+
+একবার সেটআপ করলে পরবর্তীতে শুধু আপনার পিসি থেকে **`deploy.bat`** ডাবল-ক্লিক (অথবা `.\deploy.ps1 "your message"`) করলেই:
+1. কোড **GitHub (`main`)**-এ আপডেট হবে,
+2. **GitHub Actions** ([deploy-spaceship.yml](file:///c:/Users/IT%20-%202026/Pictures/sms/.github/workflows/deploy-spaceship.yml)) অটোমেটিক আপনার **Spaceship সার্ভারে** ব্যাকএন্ড আপডেট ও রিস্টার্ট করবে *(লাইভ `data/school.db` অক্ষত রেখে!)*, এবং
+3. **Vercel** অটোমেটিক ফ্রন্টএন্ড আপডেট করে লাইভ করে দেবে।
 
 ---
 
-## Option A: Spaceship Hosting (Backend + SQLite DB) + Vercel (Frontend) — আপনার পছন্দের সেটআপ
-
-### ধাপ ১: Spaceship Hosting-এ Backend ও SQLite Database সেটআপ
-1. Spaceship ড্যাশবোর্ড থেকে আপনার ডোমেইনের জন্য একটি সাব-ডোমেইন (যেমন `api.yourdomain.com`) তৈরি করুন অথবা মেইন ডোমেইন ব্যবহার করুন।
-2. **cPanel -> File Manager**-এ গিয়ে একটি ফোল্ডার তৈরি করুন (যেমন `/home/username/sms-backend`) এবং আপনার প্রজেক্টের `backend/` ফোল্ডারের ফাইলগুলো (`app.cjs`, `package.json`, `src/`, এবং চাইলে বর্তমান ডাটাবেস `data/school.db`) আপলোড করুন।
-3. **cPanel -> Setup Node.js App** ওপেন করে **Create Application** ক্লিক করুন:
-   - **Node.js version:** `20.x` বা `22.x` বা `24.x` (Node 18+ যেকোনো ভার্সনেই অটোমেটিক `node:sqlite` অথবা `sql.js` দিয়ে কাজ করবে!)
+## Step 1: Spaceship cPanel-এ প্রথমবার Node.js App তৈরি
+1. Spaceship **cPanel -> Setup Node.js App -> Create Application**:
+   - **Node.js version:** `20.x` বা `22.x` (১৮+ যেকোনো ভার্সন — অটোমেটিক `node:sqlite` বা `sql.js` কাজ করবে)
    - **Application mode:** `Production`
    - **Application root:** `sms-backend`
-   - **Application URL:** `api.yourdomain.com` (বা যেটা তৈরি করেছেন)
+   - **Application URL:** `api.yourdomain.com`
    - **Application startup file:** `app.cjs`
-   - **Environment Variables** যোগ করুন:
-     - `JWT_SECRET` = যেকোনো লম্বা গোপন কী (যেমন `my-school-secret-2026-xyz`)
-4. **Create** ক্লিক করে **Run NPM Install** বাটনে ক্লিক করুন এবং তারপর **Restart** করুন।
-5. ব্রাউজারে `https://api.yourdomain.com/api/health` ভিজিট করে দেখুন `{"status":"ok", ...}` আসছে কিনা।
-
-*(টিপস: আপনি চাইলে একই Spaceship cPanel-এই `frontend` বিল্ড (`npm run build` এর `frontend/dist`) রেখে পুরো অ্যাপ এক জায়গা থেকেই চালাতে পারেন, অথবা নিচের মতো Vercel-এ ফ্রন্টএন্ড রাখতে পারেন।)*
+   - **Environment Variables:** `JWT_SECRET` = আপনার গোপন পাসওয়ার্ড/কী
+2. **Create** ক্লিক করুন (প্রথমবার ফোল্ডার তৈরি ও `nodevenv` রেডি হওয়ার জন্য)।
 
 ---
 
-### ধাপ ২: Vercel-এ Frontend হোস্ট করা
-1. https://vercel.com এ লগইন করে **Add New -> Project** ক্লিক করে GitHub রিপোজিটরি `Ruddro420/sms-upate-2026` সিলেক্ট করুন।
-2. **Configure Project**:
-   - **Root Directory:** `frontend` (Edit ক্লিক করে `frontend` সিলেক্ট করুন)
-   - **Framework Preset:** `Vite`
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-3. **Environment Variables**-এ যোগ করুন:
-   - Key: `VITE_API_URL`
-   - Value: `https://api.yourdomain.com` *(Spaceship-এ হোস্ট করা ব্যাকএন্ড URL, শেষে `/` দেবেন না)*
-4. **Deploy** ক্লিক করুন — ব্যস, আপনার Vercel ফ্রন্টএন্ড সরাসরি Spaceship-এর সার্ভার ও ফ্রি SQLite ডাটাবেসের সাথে কানেক্ট হয়ে কাজ করবে!
+## Step 2: Spaceship-এর সাথে GitHub Auto-Deploy Pipeline কানেক্ট করা (একবারই করতে হবে)
+
+### ২.১ Spaceship cPanel-এ SSH Key তৈরি ও Authorize:
+1. Spaceship **cPanel -> SSH Access -> Manage SSH Keys -> Generate a New Key** ক্লিক করে একটি Key তৈরি করুন (পাসওয়ার্ড ছাড়া)।
+2. নতুন তৈরি করা **Public Key**-এর পাশে **Manage -> Authorize** ক্লিক করুন।
+3. **Private Key**-টি **View/Download** করে কপি করে রাখুন।
+
+### ২.২ GitHub Repository-তে Secrets যোগ করা:
+আপনার GitHub রিপোজিটরি `https://github.com/Ruddro420/sms-upate-2026` -> **Settings -> Secrets and variables -> Actions -> New repository secret**-এ গিয়ে নিচের ৫টি Secret যোগ করুন:
+
+| Secret Name | মান (Value) |
+| :--- | :--- |
+| `SPACESHIP_HOST` | আপনার Spaceship সার্ভারের Hostname বা IP (cPanel-এ পাবেন) |
+| `SPACESHIP_PORT` | Spaceship SSH Port (যেমন `22` বা `21098` — cPanel SSH পেজে লেখা থাকে) |
+| `SPACESHIP_USER` | আপনার cPanel Username |
+| `SPACESHIP_APP_DIR` | `sms-backend` *(cPanel Node.js App-এ যে Application root দিয়েছেন)* |
+| `SPACESHIP_SSH_KEY` | ২.১ ধাপে ডাউনলোড করা পুরো Private Key (`-----BEGIN ... KEY-----` সহ) |
+| `SPACESHIP_HEALTH_URL` | *(ঐচ্ছিক)* `https://api.yourdomain.com/api/health` |
+
+*(নোট: পাইপলাইনটি `rsync --exclude 'data/'` ব্যবহার করে, তাই প্রতিবার আপডেট হলেও Spaceship সার্ভারের আসল `school.db` ডাটাবেস কখনোই ডিলিট বা ওভাররাইট হবে না!)*
 
 ---
 
-## Option B: Docker / Render.com / Railway / Ubuntu VPS (সব একসাথে)
-- **Ubuntu VPS (PM2):**
-  ```bash
-  git clone https://github.com/Ruddro420/sms-upate-2026.git
-  cd sms-upate-2026
-  npm run build
-  pm2 start backend/src/index.js --name bd-sms
-  ```
-- **Docker / Render / Railway:**
-  - `Dockerfile` এবং `render.yaml` রেডি আছে।
-  - স্থায়ী ডাটাবেসের জন্য `/app/backend/data` ভলিউম মাউন্ট করুন।
+## Step 3: Vercel-এ Frontend কানেক্ট করা (একবারই করতে হবে)
+1. https://vercel.com -> **Add New -> Project** -> **`Ruddro420/sms-upate-2026`**।
+2. **Root Directory:** `frontend`
+3. **Environment Variable:**
+   - `VITE_API_URL` = `https://api.yourdomain.com` *(শেষে `/` ছাড়া)*
+4. **Deploy**! এরপর থেকে `main` ব্রাঞ্চে পুশ করলেই Vercel নিজে থেকেই অটোমেটিক আপডেট হবে।
+
+---
+
+## প্রতিদিনের ব্যবহার (১-ক্লিক Deploy)
+ভবিষ্যতে কোডে কোনো পরিবর্তন করলে শুধু প্রজেক্ট ফোল্ডারের **`deploy.bat`** ফাইলে ডাবল-ক্লিক করুন অথবা টার্মিনালে চালান:
+```powershell
+.\deploy.ps1 "new feature update"
+```
+এতেই GitHub + Spaceship + Vercel একসাথে আপডেট হয়ে যাবে!
