@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
 import { hashPassword, ROLE_PRESETS } from './auth.js';
 import { calculateGrade } from './grading.js';
 
@@ -10,17 +9,116 @@ const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : pat
 export const DB_PATH = process.env.DB_PATH ? path.resolve(process.env.DB_PATH) : path.join(DATA_DIR, 'school.db');
 
 let dbInstance = null;
+let dbEngine = 'unknown';
+
+function cleanSqlParams(params) {
+  return params.map((v) => {
+    if (v === undefined) return null;
+    if (typeof v === 'boolean') return v ? 1 : 0;
+    return v;
+  });
+}
+
+function createSqlJsWrapper(rawDb, dbFilePath) {
+  const persist = () => {
+    const data = rawDb.export();
+    const tmpPath = `${dbFilePath}.tmp`;
+    fs.writeFileSync(tmpPath, Buffer.from(data));
+    fs.renameSync(tmpPath, dbFilePath);
+  };
+
+  return {
+    exec(sql) {
+      rawDb.exec(sql);
+      if (!/^\s*PRAGMA\s+/i.test(sql) || /wal_checkpoint/i.test(sql)) {
+        persist();
+      }
+    },
+    prepare(sql) {
+      return {
+        run(...params) {
+          rawDb.run(sql, cleanSqlParams(params));
+          const meta = rawDb.exec('SELECT last_insert_rowid() AS id, changes() AS changes');
+          const row = meta?.[0]?.values?.[0] || [0, 0];
+          persist();
+          return { lastInsertRowid: row[0], changes: row[1] };
+        },
+        get(...params) {
+          const stmt = rawDb.prepare(sql);
+          try {
+            stmt.bind(cleanSqlParams(params));
+            return stmt.step() ? stmt.getAsObject() : undefined;
+          } finally {
+            stmt.free();
+          }
+        },
+        all(...params) {
+          const stmt = rawDb.prepare(sql);
+          try {
+            stmt.bind(cleanSqlParams(params));
+            const rows = [];
+            while (stmt.step()) {
+              rows.push(stmt.getAsObject());
+            }
+            return rows;
+          } finally {
+            stmt.free();
+          }
+        },
+      };
+    },
+    close() {
+      persist();
+      rawDb.close();
+    },
+  };
+}
+
+export async function initDb({ forceSqlJs = false } = {}) {
+  if (dbInstance) return dbInstance;
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+
+  let loadedNative = false;
+  if (!forceSqlJs) {
+    try {
+      const sqliteMod = await import('node:sqlite');
+      if (sqliteMod?.DatabaseSync) {
+        const nativeDb = new sqliteMod.DatabaseSync(DB_PATH);
+        nativeDb.exec('PRAGMA journal_mode = WAL;');
+        nativeDb.exec('PRAGMA foreign_keys = ON;');
+        dbInstance = nativeDb;
+        dbEngine = 'node:sqlite';
+        loadedNative = true;
+      }
+    } catch {
+      loadedNative = false;
+    }
+  }
+
+  if (!loadedNative) {
+    const { default: initSqlJs } = await import('sql.js');
+    const SQL = await initSqlJs();
+    const existingBuffer = fs.existsSync(DB_PATH) ? fs.readFileSync(DB_PATH) : null;
+    const rawDb = existingBuffer ? new SQL.Database(existingBuffer) : new SQL.Database();
+    rawDb.exec('PRAGMA foreign_keys = ON;');
+    dbInstance = createSqlJsWrapper(rawDb, DB_PATH);
+    dbEngine = 'sql.js';
+  }
+
+  initSchema(dbInstance);
+  seedIfEmpty(dbInstance);
+  return dbInstance;
+}
+
+export function getDbEngine() {
+  return dbEngine;
+}
 
 export function getDb() {
   if (!dbInstance) {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-    }
-    dbInstance = new DatabaseSync(DB_PATH);
-    dbInstance.exec('PRAGMA journal_mode = WAL;');
-    dbInstance.exec('PRAGMA foreign_keys = ON;');
-    initSchema(dbInstance);
-    seedIfEmpty(dbInstance);
+    throw new Error('Database not initialized yet. Call await initDb() at startup.');
   }
   return dbInstance;
 }

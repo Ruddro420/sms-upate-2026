@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Database, Download, Save, Bell, Plus, Trash2, Palette, FileText, X } from 'lucide-react';
-import { apiRequest, fileToBase64, getStoredToken } from '../utils/api';
+import { apiRequest, apiUrl, fileToBase64, getStoredToken } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { hasPermission } from '../utils/permissions';
 import { THEME_PRESETS } from '../context/DocFormatContext';
@@ -36,7 +36,7 @@ export function SettingsNoticesPage() {
 
   const downloadBackup = async (type) => {
     const token = getStoredToken();
-    const res = await fetch(`/api/certificates/backup/${type}`, {
+    const res = await fetch(apiUrl(`/api/certificates/backup/${type}`), {
       headers: { Authorization: `Bearer ${token}` },
     });
     const blob = await res.blob();

@@ -1,6 +1,14 @@
 const TOKEN_KEY = 'bd_sms_token';
 const USER_KEY = 'bd_sms_user';
 
+export const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
+export function apiUrl(path) {
+  if (!path) return API_BASE;
+  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
 export function getStoredToken() {
   return localStorage.getItem(TOKEN_KEY) || '';
 }
@@ -25,7 +33,7 @@ export async function apiRequest(path, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     ...options,
     headers,
   });
