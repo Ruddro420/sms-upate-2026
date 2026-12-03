@@ -16,6 +16,7 @@ jobs:
       - name: Setup SSH & Rsync backend to Spaceship (preserving database)
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SPACESHIP_SSH_KEY }}
+          SSH_PASSPHRASE: ${{ secrets.SPACESHIP_SSH_PASSPHRASE }}
           SSH_PASSWORD: ${{ secrets.SPACESHIP_SSH_PASS }}
           SSH_HOST: ${{ secrets.SPACESHIP_HOST }}
           SSH_PORT: ${{ secrets.SPACESHIP_PORT || '22' }}
@@ -35,6 +36,21 @@ jobs:
           if [ -n "$SSH_PRIVATE_KEY" ]; then
             printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
             chmod 600 ~/.ssh/id_rsa
+            ssh-keygen -l -f ~/.ssh/id_rsa
+            eval "$(ssh-agent -s)"
+            if [ -n "$SSH_PASSPHRASE" ]; then
+              ASKPASS_SCRIPT=$(mktemp)
+              cat <<'EOF' > "$ASKPASS_SCRIPT"
+          #!/bin/sh
+          printf '%s\n' "$SSH_PASSPHRASE"
+          EOF
+              chmod 700 "$ASKPASS_SCRIPT"
+              DISPLAY=:0 SSH_ASKPASS="$ASKPASS_SCRIPT" SSH_ASKPASS_REQUIRE=force ssh-add ~/.ssh/id_rsa </dev/null
+              rm -f "$ASKPASS_SCRIPT"
+            else
+              ssh-add ~/.ssh/id_rsa </dev/null
+            fi
+            ssh-add -l
             SSH_CMD="ssh -i ~/.ssh/id_rsa -p $SSH_PORT -o StrictHostKeyChecking=no -o BatchMode=yes"
             RSYNC_SSH="ssh -i ~/.ssh/id_rsa -p $SSH_PORT -o StrictHostKeyChecking=no -o BatchMode=yes"
           else
