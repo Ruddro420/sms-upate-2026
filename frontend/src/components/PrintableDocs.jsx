@@ -94,18 +94,18 @@ function PaySlipCopy({
               className="text-sm font-extrabold uppercase tracking-tight leading-tight"
               style={{ color: isModern ? '#ffffff' : c }}
             >
-              {s.school_name || 'Shapla Ideal High School'}
+              {s.school_name || 'School Management System'}
             </h2>
             {fmt.showBangla && (
               <p
                 className="text-xs font-bold font-bangla leading-tight"
                 style={{ color: isModern ? '#e2e8f0' : c }}
               >
-                {s.school_name_bn || 'শাপলা আদর্শ উচ্চ বিদ্যালয়'}
+                {s.school_name_bn || 'বিদ্যালয় ব্যবস্থাপনা সিস্টেম'}
               </p>
             )}
             <p className={`text-[10px] ${isModern ? 'text-white/90' : 'text-slate-600'}`}>
-              {s.address || 'Mirpur-10, Dhaka-1216'} | EIIN: <strong>{s.eiin || '108452'}</strong> | {s.phone}
+              {[s.address, s.eiin ? `EIIN: ${s.eiin}` : '', s.phone].filter(Boolean).join(' | ')}
             </p>
           </div>
         </div>
@@ -263,15 +263,15 @@ function SchoolHeader({ settings, subtitle, subtitleBn }) {
             className="text-2xl font-extrabold tracking-tight uppercase"
             style={{ color: isModern ? '#ffffff' : c }}
           >
-            {s.school_name || 'Shapla Ideal High School'}
+            {s.school_name || 'School Management System'}
           </h1>
           {fmt.showBangla && (
             <p className="text-lg font-bold font-bangla" style={{ color: isModern ? '#e2e8f0' : c }}>
-              {s.school_name_bn || 'শাপলা আদর্শ উচ্চ বিদ্যালয়'}
+              {s.school_name_bn || 'বিদ্যালয় ব্যবস্থাপনা সিস্টেম'}
             </p>
           )}
           <p className={`text-xs ${isModern ? 'text-white/90' : 'text-slate-600'}`}>
-            {s.address || 'Mirpur-10, Dhaka-1216'} | EIIN: <span className="font-bold">{s.eiin || '108452'}</span> | Phone: {s.phone}
+            {[s.address, s.eiin ? `EIIN: ${s.eiin}` : '', s.phone ? `Phone: ${s.phone}` : ''].filter(Boolean).join(' | ')}
           </p>
         </div>
       </div>
@@ -792,8 +792,8 @@ export function StudentIdCardDoc({ student, settings }) {
         {s.logo_data && (
           <img src={s.logo_data} alt="Logo" className="h-10 w-10 object-contain mx-auto mb-1 bg-white rounded-lg p-0.5" />
         )}
-        <h3 className="font-bold text-sm uppercase">{s.school_name || 'Shapla Ideal High School'}</h3>
-        <p className="text-[11px] opacity-90 font-bangla">{fmt.showBangla ? `${s.school_name_bn} | ` : ''}EIIN: {s.eiin}</p>
+        <h3 className="font-bold text-sm uppercase">{s.school_name || 'School Management System'}</h3>
+        <p className="text-[11px] opacity-90 font-bangla">{fmt.showBangla && s.school_name_bn ? `${s.school_name_bn} | ` : ''}{s.eiin ? `EIIN: ${s.eiin}` : ''}</p>
         <div className="mt-1 inline-flex items-center justify-center bg-amber-400 text-slate-950 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase leading-normal">
           Student Identity Card
         </div>

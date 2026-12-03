@@ -61,7 +61,7 @@ export function SettingsNoticesPage() {
     <div className="space-y-6">
       {msg && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold">{msg}</div>}
 
-      {/* Free Unlimited Database Info & Backup */}
+      {/* Database Backup & Export */}
       {canSettings && dbInfo && (
         <div
           className="text-white rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4"
@@ -69,11 +69,11 @@ export function SettingsNoticesPage() {
         >
           <div>
             <div className="flex items-center gap-2 text-emerald-200 text-xs font-bold uppercase mb-1">
-              <Database className="h-4 w-4" /> Free Unlimited Database Engine
+              <Database className="h-4 w-4" /> School Database Backup
             </div>
             <h3 className="text-lg font-extrabold">{dbInfo.engine}</h3>
             <p className="text-xs text-slate-200 mt-1">
-              Zero monthly fee, zero row limit, zero cloud quota. Database size: {(dbInfo.dbSizeBytes / 1024).toFixed(1)} KB
+              Database size: {(dbInfo.dbSizeBytes / 1024).toFixed(1)} KB
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { GraduationCap, Lock, User, ArrowLeft, KeyRound } from 'lucide-react';
+import { GraduationCap, Lock, User, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function LoginPage({ onBackPublic }) {
   const { login, schoolSettings } = useAuth();
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('admin123');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -20,11 +20,6 @@ export function LoginPage({ onBackPublic }) {
     } finally {
       setLoading(false);
     }
-  };
-
-  const quickFill = (u, p) => {
-    setUsername(u);
-    setPassword(p);
   };
 
   return (
@@ -44,7 +39,7 @@ export function LoginPage({ onBackPublic }) {
               <GraduationCap className="h-8 w-8 text-amber-300" />
             )}
           </div>
-          <h1 className="text-xl font-extrabold">{schoolSettings?.school_name || 'Shapla Ideal High School'}</h1>
+          <h1 className="text-xl font-extrabold">{schoolSettings?.school_name || 'School Management System'}</h1>
           <p className="text-sm text-emerald-100 font-bangla">{schoolSettings?.school_name_bn || 'অ্যাডমিন ও স্টাফ লগইন'}</p>
         </div>
 
@@ -90,46 +85,6 @@ export function LoginPage({ onBackPublic }) {
           >
             {loading ? 'Signing in...' : 'Sign In to School Dashboard'}
           </button>
-
-          <div className="pt-3 border-t border-slate-200">
-            <p className="text-[11px] font-semibold text-slate-500 mb-2 flex items-center gap-1">
-              <KeyRound className="h-3.5 w-3.5" /> Quick Demo Role Accounts (Test Access Control):
-            </p>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => quickFill('admin', 'admin123')}
-                className="p-2 rounded-lg border border-emerald-200 bg-emerald-50 text-left hover:bg-emerald-100"
-              >
-                <div className="font-bold text-emerald-900">Headmaster</div>
-                <div className="text-[10px] text-emerald-700">admin / admin123</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => quickFill('admission', 'staff123')}
-                className="p-2 rounded-lg border border-slate-200 bg-slate-50 text-left hover:bg-slate-100"
-              >
-                <div className="font-bold text-slate-800">Admission Officer</div>
-                <div className="text-[10px] text-slate-500">admission / staff123</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => quickFill('exam', 'staff123')}
-                className="p-2 rounded-lg border border-slate-200 bg-slate-50 text-left hover:bg-slate-100"
-              >
-                <div className="font-bold text-slate-800">Exam Controller</div>
-                <div className="text-[10px] text-slate-500">exam / staff123</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => quickFill('accounts', 'staff123')}
-                className="p-2 rounded-lg border border-slate-200 bg-slate-50 text-left hover:bg-slate-100"
-              >
-                <div className="font-bold text-slate-800">Accounts Officer</div>
-                <div className="text-[10px] text-slate-500">accounts / staff123</div>
-              </button>
-            </div>
-          </div>
         </form>
       </div>
     </div>

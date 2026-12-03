@@ -31,7 +31,7 @@ export function AdmissionsPage() {
     birth_reg_no: '',
     gender: 'Male',
     religion: 'Islam',
-    blood_group: 'O+',
+    blood_group: '',
     guardian_phone: '',
     present_address: '',
     previous_school: '',
@@ -187,7 +187,12 @@ export function AdmissionsPage() {
                 <td className="p-3.5 font-bold text-emerald-800">{adm.application_no}</td>
                 <td className="p-3.5">
                   <div className="font-semibold text-slate-900">{adm.full_name}</div>
-                  <div className="text-xs text-slate-500">Father: {adm.father_name}</div>
+                  <div className="text-xs text-slate-500">
+                    Father: {adm.father_name}
+                    {adm.blood_group ? (
+                      <span className="ml-2 font-semibold text-red-600">• Blood: {adm.blood_group}</span>
+                    ) : null}
+                  </div>
                 </td>
                 <td className="p-3.5">
                   <div>{adm.class_name}</div>
@@ -348,6 +353,48 @@ export function AdmissionsPage() {
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">Birth Registration No</label>
             <input type="text" value={form.birth_reg_no} onChange={(e) => setForm({ ...form, birth_reg_no: e.target.value })} className="w-full p-2.5 border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Gender & Religion</label>
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={form.gender}
+                onChange={(e) => setForm({ ...form, gender: e.target.value })}
+                className="w-full p-2.5 border border-slate-300 rounded-xl"
+              >
+                <option>Male</option>
+                <option>Female</option>
+              </select>
+              <select
+                value={form.religion}
+                onChange={(e) => setForm({ ...form, religion: e.target.value })}
+                className="w-full p-2.5 border border-slate-300 rounded-xl"
+              >
+                <option>Islam</option>
+                <option>Hinduism</option>
+                <option>Christianity</option>
+                <option>Buddhism</option>
+                <option>Other</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Blood Group (রক্তের গ্রুপ)</label>
+            <select
+              value={form.blood_group}
+              onChange={(e) => setForm({ ...form, blood_group: e.target.value })}
+              className="w-full p-2.5 border border-slate-300 rounded-xl"
+            >
+              <option value="">Select Blood Group (ঐচ্ছিক)</option>
+              <option>A+</option>
+              <option>A-</option>
+              <option>B+</option>
+              <option>B-</option>
+              <option>O+</option>
+              <option>O-</option>
+              <option>AB+</option>
+              <option>AB-</option>
+            </select>
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">Guardian Phone *</label>

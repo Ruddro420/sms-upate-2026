@@ -20,10 +20,10 @@ export function CertificatesPage() {
 
   const [testimonials, setTestimonials] = useState([]);
   const [tstForm, setTstForm] = useState({
-    student_uid: '202606001',
+    student_uid: '',
     passing_year: '2026',
     exam_name: 'Annual Examination',
-    gpa_obtained: '5.00',
+    gpa_obtained: '',
     issue_date: new Date().toISOString().slice(0, 10),
   });
   const [selectedTst, setSelectedTst] = useState(null);
@@ -105,7 +105,7 @@ export function CertificatesPage() {
         <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
           <h2 className="text-lg font-bold text-slate-800">Generate & Download Admit Card (প্রবেশপত্র তৈরি ও ডাউনলোড)</h2>
           <p className="text-xs text-slate-500">
-            Leave Student ID blank to print Admit Cards for the entire class in one click, or enter a specific Student ID (e.g. <code>202606001</code>).
+            Leave Student ID blank to print Admit Cards for the entire class in one click, or enter a specific Student ID.
           </p>
           <form onSubmit={generateAdmitCards} className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
             <div>
@@ -129,7 +129,7 @@ export function CertificatesPage() {
                 type="text"
                 value={studentUidFilter}
                 onChange={(e) => setStudentUidFilter(e.target.value)}
-                placeholder="e.g. 202606001 or leave empty"
+                placeholder="Enter Student ID or leave empty"
                 className="w-full p-2.5 border border-slate-300 rounded-xl"
               />
             </div>
@@ -160,7 +160,7 @@ export function CertificatesPage() {
                   value={tstForm.student_uid}
                   onChange={(e) => setTstForm({ ...tstForm, student_uid: e.target.value })}
                   className="w-full p-2.5 border border-slate-300 rounded-xl"
-                  placeholder="e.g. 202606001"
+                  placeholder="Enter Student ID Number"
                 />
               </div>
               <div>

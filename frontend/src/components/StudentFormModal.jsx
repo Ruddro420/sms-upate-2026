@@ -28,7 +28,7 @@ export function StudentFormModal({ open, onClose, student, structure, onSaved })
         birth_reg_no: student.birth_reg_no || '',
         gender: student.gender || 'Male',
         religion: student.religion || 'Islam',
-        blood_group: student.blood_group || 'O+',
+        blood_group: student.blood_group || '',
         guardian_phone: student.guardian_phone || '',
         present_address: student.present_address || '',
         permanent_address: student.permanent_address || '',
@@ -52,7 +52,7 @@ export function StudentFormModal({ open, onClose, student, structure, onSaved })
         birth_reg_no: '',
         gender: 'Male',
         religion: 'Islam',
-        blood_group: 'O+',
+        blood_group: '',
         guardian_phone: '',
         present_address: '',
         permanent_address: '',
@@ -232,7 +232,7 @@ export function StudentFormModal({ open, onClose, student, structure, onSaved })
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">Blood Group</label>
             <select
-              value={form.blood_group || 'O+'}
+              value={form.blood_group || ''}
               onChange={(e) => setForm({ ...form, blood_group: e.target.value })}
               className="w-full p-2.5 border border-slate-300 rounded-xl"
             >

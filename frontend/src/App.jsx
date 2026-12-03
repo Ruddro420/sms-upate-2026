@@ -21,7 +21,7 @@ function MainApp() {
   const { user, loading } = useAuth();
   const [mode, setMode] = useState('staff'); // 'public' | 'login' | 'staff'
   const [activePage, setActivePage] = useState('dashboard');
-  const [lookupStudentId, setLookupStudentId] = useState('202606001');
+  const [lookupStudentId, setLookupStudentId] = useState('');
 
   if (loading) {
     return (

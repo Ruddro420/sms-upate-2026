@@ -27,13 +27,13 @@ import {
 export function PublicPortal({ onOpenStaffLogin, user }) {
   const [overview, setOverview] = useState(null);
   const [activeTab, setActiveTab] = useState('lookup'); // 'lookup' | 'admission' | 'notices'
-  const [studentUid, setStudentUid] = useState('202606001');
+  const [studentUid, setStudentUid] = useState('');
   const [lookupResult, setLookupResult] = useState(null);
   const [lookupError, setLookupError] = useState('');
   const [lookupLoading, setLookupLoading] = useState(false);
 
   // Track admission slip
-  const [trackAppNo, setTrackAppNo] = useState('ADM-2026-0001');
+  const [trackAppNo, setTrackAppNo] = useState('');
   const [trackedAdmission, setTrackedAdmission] = useState(null);
   const [trackError, setTrackError] = useState('');
 
@@ -50,7 +50,7 @@ export function PublicPortal({ onOpenStaffLogin, user }) {
     birth_reg_no: '',
     gender: 'Male',
     religion: 'Islam',
-    blood_group: 'O+',
+    blood_group: '',
     guardian_phone: '',
     present_address: '',
     previous_school: '',
@@ -155,9 +155,11 @@ export function PublicPortal({ onOpenStaffLogin, user }) {
               )}
             </div>
             <div>
-              <h1 className="text-lg md:text-xl font-extrabold tracking-tight">{s.school_name || 'Shapla Ideal High School'}</h1>
+              <h1 className="text-lg md:text-xl font-extrabold tracking-tight">{s.school_name || 'School Management System'}</h1>
               <p className="text-xs text-emerald-200 font-bangla">
-                {s.school_name_bn || 'শাপলা আদর্শ উচ্চ বিদ্যালয়'} • EIIN: {s.eiin || '108452'} • Est. {s.established_year || '1998'}
+                {s.school_name_bn || 'বিদ্যালয় ব্যবস্থাপনা পোর্টাল'}
+                {s.eiin ? ` • EIIN: ${s.eiin}` : ''}
+                {s.established_year ? ` • Est. ${s.established_year}` : ''}
               </p>
             </div>
           </div>
@@ -211,9 +213,7 @@ export function PublicPortal({ onOpenStaffLogin, user }) {
                 Student Portal — ID Number Lookup (শিক্ষার্থীর আইডি দিয়ে সব তথ্য দেখুন)
               </h2>
               <p className="text-sm text-slate-500 mb-4">
-                Enter your Student ID Number (e.g. <code className="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-emerald-700">202606001</code>,{' '}
-                <code className="bg-slate-100 px-1.5 py-0.5 rounded">202606002</code>, or{' '}
-                <code className="bg-slate-100 px-1.5 py-0.5 rounded">202609001</code>) to view details, published results, Admit Card, Vorti Slip, and Prosongsa Pottro.
+                Enter your Student ID Number to view details, published results, Admit Card, Vorti Slip, and Prosongsa Pottro.
               </p>
 
               <form onSubmit={handleStudentLookup} className="flex flex-col sm:flex-row gap-3">
@@ -223,7 +223,7 @@ export function PublicPortal({ onOpenStaffLogin, user }) {
                     type="text"
                     value={studentUid}
                     onChange={(e) => setStudentUid(e.target.value)}
-                    placeholder="Enter Student ID Number (e.g. 202606001)"
+                    placeholder="Enter Student ID Number"
                     className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-300 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                 </div>
@@ -635,6 +635,7 @@ export function PublicPortal({ onOpenStaffLogin, user }) {
                       onChange={(e) => setAdmForm({ ...admForm, blood_group: e.target.value })}
                       className="w-1/2 p-2.5 border border-slate-300 rounded-xl"
                     >
+                      <option value="">Blood Group (ঐচ্ছিক)</option>
                       <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
                       <option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
                     </select>
@@ -689,14 +690,14 @@ export function PublicPortal({ onOpenStaffLogin, user }) {
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 h-fit">
               <h3 className="text-base font-bold text-slate-800 mb-1">Download Vorti Form / Slip</h3>
               <p className="text-xs text-slate-500 mb-4">
-                Already applied? Enter Application No (e.g. <code>ADM-2026-0001</code>) to check status and download your slip.
+                Already applied? Enter your Application No to check status and download your slip.
               </p>
               <form onSubmit={handleTrackAdmission} className="space-y-3">
                 <input
                   type="text"
                   value={trackAppNo}
                   onChange={(e) => setTrackAppNo(e.target.value)}
-                  placeholder="ADM-2026-0001"
+                  placeholder="Enter Application No"
                   className="w-full p-2.5 border border-slate-300 rounded-xl text-sm"
                 />
                 <button

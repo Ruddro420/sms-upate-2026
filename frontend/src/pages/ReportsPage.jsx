@@ -94,7 +94,7 @@ export function ReportsPage() {
         <div className="border-b-2 border-emerald-800 pb-3 mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-extrabold text-emerald-950 uppercase">
-              {schoolSettings?.school_name || 'Shapla Ideal High School'}
+              {schoolSettings?.school_name || 'School Management System'}
             </h2>
             <p className="text-xs text-slate-600">
               Report: <strong className="uppercase">{reportType} Report</strong> | Period:{' '}

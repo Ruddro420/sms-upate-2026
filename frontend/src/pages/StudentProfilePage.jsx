@@ -17,7 +17,7 @@ import {
 export function StudentProfilePage({ initialStudentId }) {
   const { user, schoolSettings } = useAuth();
   const canManage = hasPermission(user, 'students:manage');
-  const [searchId, setSearchId] = useState(initialStudentId || '202606001');
+  const [searchId, setSearchId] = useState(initialStudentId || '');
   const [data, setData] = useState(null);
   const [structure, setStructure] = useState({ sessions: [], classes: [], sections: [] });
   const [editOpen, setEditOpen] = useState(false);
@@ -46,8 +46,10 @@ export function StudentProfilePage({ initialStudentId }) {
   }, []);
 
   useEffect(() => {
-    fetchLookup(initialStudentId || '202606001');
-    if (initialStudentId) setSearchId(initialStudentId);
+    if (initialStudentId) {
+      setSearchId(initialStudentId);
+      fetchLookup(initialStudentId);
+    }
   }, [initialStudentId]);
 
   const handleDeleteStudent = async () => {
@@ -79,7 +81,7 @@ export function StudentProfilePage({ initialStudentId }) {
           Student ID Number Lookup (শিক্ষার্থীর আইডি নম্বর দিয়ে সব তথ্য দেখুন)
         </h2>
         <p className="text-xs text-slate-500 mb-4">
-          Enter any Student ID Number (e.g. <code>202606001</code>, <code>202606002</code>, <code>202609001</code>) to see profile, attendance, fees, results, Admit Card & Prosongsa Pottro.
+          Enter any Student ID Number to see profile, attendance, fees, results, Admit Card & Prosongsa Pottro.
         </p>
         <form
           onSubmit={(e) => {

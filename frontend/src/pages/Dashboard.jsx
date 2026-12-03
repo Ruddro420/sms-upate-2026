@@ -28,7 +28,7 @@ export function Dashboard({ onNavigate, onQuickStudentLookup }) {
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs bg-white/15 px-3 py-1 rounded-full mb-2">
             <Database className="h-3.5 w-3.5 text-emerald-300" />
-            Active Session: {data?.activeSession?.name || '2026'} • Free Unlimited Local SQLite
+            Active Session: {data?.activeSession?.name || '2026'}
           </span>
           <h2 className="text-xl md:text-2xl font-extrabold">Bangladesh School Management Platform</h2>
           <p className="text-sm text-emerald-100 font-bangla">
@@ -47,7 +47,7 @@ export function Dashboard({ onNavigate, onQuickStudentLookup }) {
             type="text"
             value={searchUid}
             onChange={(e) => setSearchUid(e.target.value)}
-            placeholder="Student ID (e.g. 202606001)"
+            placeholder="Enter Student ID Number"
             className="bg-white text-slate-900 px-3 py-2 rounded-lg text-sm w-48 focus:outline-none"
           />
           <button type="submit" className="px-4 py-2 rounded-lg bg-amber-400 text-emerald-950 font-bold text-sm hover:bg-amber-300">

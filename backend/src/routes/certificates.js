@@ -172,7 +172,7 @@ router.get('/settings', (req, res) => {
   } catch {
     dbSizeBytes = 0;
   }
-  res.json({ settings, dbInfo: { engine: 'Local SQLite (Unlimited & Free)', dbPath: DB_PATH, dbSizeBytes } });
+  res.json({ settings, dbInfo: { engine: 'SQLite Database', dbPath: DB_PATH, dbSizeBytes } });
 });
 
 router.put('/settings', requirePermission('settings:manage'), (req, res) => {

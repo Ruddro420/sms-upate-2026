@@ -122,7 +122,10 @@ router.put('/:id', requirePermission('users:manage'), (req, res) => {
     return res.status(400).json({ error: 'You cannot disable your own active admin account.' });
   }
 
-  const nextUsername = existing.username === 'admin' ? 'admin' : (username || existing.username).trim();
+  const nextUsername = existing.id === 1 ? (username || existing.username).trim() : (username || existing.username).trim();
+  if (existing.id === 1 && !nextUsername) {
+    return res.status(400).json({ error: 'Primary Headmaster username cannot be empty.' });
+  }
   if (nextUsername !== existing.username) {
     const dup = db.prepare('SELECT id FROM users WHERE username = ? AND id != ?').get(nextUsername, userId);
     if (dup) return res.status(409).json({ error: 'Username already taken by another staff user.' });
@@ -168,7 +171,7 @@ router.delete('/:id', requirePermission('users:manage'), (req, res) => {
   if (!existing) {
     return res.status(404).json({ error: 'User not found.' });
   }
-  if (existing.username === 'admin') {
+  if (existing.id === 1 || existing.username === 'headmaster' || existing.username === 'admin') {
     return res.status(400).json({ error: 'Primary Headmaster admin account cannot be deleted.' });
   }
   db.prepare('DELETE FROM users WHERE id = ?').run(userId);

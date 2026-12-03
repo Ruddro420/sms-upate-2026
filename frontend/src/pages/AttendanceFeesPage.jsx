@@ -24,7 +24,7 @@ export function AttendanceFeesPage() {
   const [feeSearch, setFeeSearch] = useState('');
   const [selectedReceipt, setSelectedReceipt] = useState(null);
   const [feeForm, setFeeForm] = useState({
-    student_uid: '202606001',
+    student_uid: '',
     fee_type: 'Monthly Tuition Fee',
     month_label: 'November 2026',
     amount: 800,

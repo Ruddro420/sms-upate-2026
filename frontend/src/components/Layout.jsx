@@ -79,7 +79,7 @@ export function Layout({ activePage, onNavigate, onQuickStudentLookup, onSwitchP
               )}
             </div>
             <div className="min-w-0">
-              <h2 className="font-bold text-sm truncate">{schoolSettings?.school_name || 'Shapla School'}</h2>
+              <h2 className="font-bold text-sm truncate">{schoolSettings?.school_name || 'School Portal'}</h2>
               <p className="text-[11px] text-emerald-300 font-bangla truncate">
                 {schoolSettings?.school_name_bn || 'বাংলাদেশ স্কুল প্ল্যাটফর্ম'}
               </p>
@@ -156,7 +156,7 @@ export function Layout({ activePage, onNavigate, onQuickStudentLookup, onSwitchP
                 {navItems.find((n) => n.id === activePage)?.label || 'School Management'}
               </h1>
               <p className="text-xs text-slate-500 hidden sm:block">
-                EIIN: {schoolSettings?.eiin || '108452'} • Local SQLite DB (Free & Unlimited)
+                {schoolSettings?.eiin ? `EIIN: ${schoolSettings.eiin} • ` : ''}Academic Management Portal
               </p>
             </div>
           </div>
@@ -168,7 +168,7 @@ export function Layout({ activePage, onNavigate, onQuickStudentLookup, onSwitchP
                 type="text"
                 value={quickId}
                 onChange={(e) => setQuickId(e.target.value)}
-                placeholder="Student ID (e.g. 202606001)"
+                placeholder="Search Student ID"
                 className="w-full pl-9 pr-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:border-emerald-500 focus:outline-none"
               />
             </div>

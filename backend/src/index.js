@@ -31,7 +31,7 @@ app.use(express.json({ limit: '8mb' }));
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    database: `Local SQLite (${getDbEngine()} — Free & Unlimited)`,
+    database: `SQLite (${getDbEngine()})`,
     timestamp: new Date().toISOString(),
   });
 });
